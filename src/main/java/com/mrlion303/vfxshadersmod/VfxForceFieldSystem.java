@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -38,6 +39,13 @@ public final class VfxForceFieldSystem {
 
     public static synchronized void clearBlackHoles(ServerLevel level) {
         BLACK_HOLES.remove(level);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        synchronized (VfxForceFieldSystem.class) {
+            BLACK_HOLES.clear();
+        }
     }
 
     @SubscribeEvent
