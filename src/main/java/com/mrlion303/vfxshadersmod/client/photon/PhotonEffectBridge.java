@@ -4,6 +4,9 @@ import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXEffect;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.NumberFunction;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.NumberFunction3;
+import com.lowdragmc.lowdraglib.client.renderer.impl.IModelRenderer;
+import com.lowdragmc.photon.client.gameobject.emitter.data.RendererSetting;
+import com.lowdragmc.photon.client.gameobject.emitter.data.material.TextureMaterial;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.color.Gradient;
 import com.lowdragmc.lowdraglib.utils.GradientColor;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.curve.Curve;
@@ -25,6 +28,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceLocation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -292,7 +296,7 @@ public final class PhotonEffectBridge {
                     "Photon Cyan Confetti Cannon");
             case FLAMES -> addFlameBurst(fx);
             case POINT_ZERO -> addPointZeroBurst(fx, 1.0F);
-            case MINI_POINT_ZERO -> addPointZeroBurst(fx, (2.5F / 194.0F) / 20.0F);
+            case MINI_POINT_ZERO -> addPointZeroBurst(fx, (2.5F / 194.0F) / 2.0F);
             case ANOMALY -> addAnomalyColumn(fx);
             case SMOKE_WAVE -> addSmokeWave(fx);
             case BLACK_HOLE_SKY -> {
@@ -318,13 +322,13 @@ public final class PhotonEffectBridge {
         float visualScale = pointZeroVisualScale(spatialScale);
 
         addPointZeroSphericalWave(fx, "Photon Punto Cero Spherical Shockwave",
-                168.0F * spatialScale, 34, 10, 16.0F, 0, 0xFF8DEBFF, visualScale);
+                168.0F * spatialScale, 34, 10, 16.0F, 0, 0xFF8DEBFF, visualScale, spatialScale);
         addPointZeroRingWave(fx, "Photon Punto Cero Horizontal Wave",
-                192.0F * spatialScale, 38, 9, 22.0F, 0, 0, 0xFF63D9FF, visualScale);
+                192.0F * spatialScale, 38, 9, 22.0F, 0, 0, 0xFF63D9FF, visualScale, spatialScale);
         addPointZeroRingWave(fx, "Photon Punto Cero Vertical Wave A",
-                174.0F * spatialScale, 36, 9, 22.0F, 4, 1, 0xFFB4F4FF, visualScale);
+                174.0F * spatialScale, 36, 9, 22.0F, 4, 1, 0xFFB4F4FF, visualScale, spatialScale);
         addPointZeroRingWave(fx, "Photon Punto Cero Vertical Wave B",
-                182.0F * spatialScale, 37, 9, 22.0F, 8, 2, 0xFF9AAEFF, visualScale);
+                182.0F * spatialScale, 37, 9, 22.0F, 8, 2, 0xFF9AAEFF, visualScale, spatialScale);
         addPointZeroTranslucentWave(fx, spatialScale, visualScale);
 
         if (spatialScale >= 0.99F) {
@@ -351,25 +355,29 @@ public final class PhotonEffectBridge {
     }
 
     /**
-     * Anomalía del Punto Cero: columna energética Photon con capas superpuestas,
-     * ruido y rotación orbital para que la silueta baile como una llama.
+     * Cinta energética sólida construida con mallas 3D del renderer Model de Photon.
+     * Las capas de color usan ruido y velocidad vertical mínima para ondular como fuego.
      */
     private static void addAnomalyColumn(FX fx) {
-        addAnomalyLayer(fx, "Photon Zero Anomaly Outer Blue", 0.82F, 4.05F, 4.05F,
-                1.35F, 25.0F, 72, 0xB51A6EC9, 0.46F, 0.25F);
-        addAnomalyLayer(fx, "Photon Zero Anomaly Cyan Body", 0.62F, 3.90F, 3.95F,
-                1.18F, 38.0F, 64, 0xD60ABFEA, 0.68F, 0.30F);
-        addAnomalyLayer(fx, "Photon Zero Anomaly Bright Core", 0.37F, 3.50F, 3.85F,
-                0.82F, 23.0F, 52, 0xD63BE6F4, 0.92F, 0.36F);
-        addAnomalyLayer(fx, "Photon Zero Anomaly Violet Accent", 0.72F, 3.85F, 4.00F,
-                0.92F, 13.0F, 58, 0xB24C3CD9, 1.05F, 0.38F);
-        addAnomalyLayer(fx, "Photon Zero Anomaly Pink Accent", 0.47F, 3.60F, 4.00F,
-                0.68F, 10.0F, 50, 0xD7E75CCB, 1.18F, 0.42F);
+        addAnomalyModelLayer(fx, "Photon Zero Anomaly Solid Blue", "anomaly_ribbon",
+                0.0F, 4.0F, 0.0F, 1.42F, 8.0F, 0.52F,
+                0.035F, 0.06F, 0.035F, 0.50F, 120, 0xE90078D8, 0.075F);
+        addAnomalyModelLayer(fx, "Photon Zero Anomaly Solid Cyan Core", "anomaly_ribbon",
+                0.0F, 4.0F, 0.025F, 0.98F, 7.7F, 0.42F,
+                0.025F, 0.06F, 0.025F, 0.50F, 120, 0xE900C8F2, 0.060F);
+        addAnomalyModelLayer(fx, "Photon Zero Anomaly Pink Edge", "anomaly_pink",
+                0.0F, 4.0F, 0.075F, 1.24F, 7.7F, 0.60F,
+                0.018F, 0.055F, 0.018F, 0.35F, 104, 0xE8F05CCB, 0.11F);
+        addAnomalyModelLayer(fx, "Photon Zero Anomaly Violet Edge", "anomaly_violet",
+                0.0F, 4.0F, 0.09F, 1.18F, 7.6F, 0.64F,
+                0.018F, 0.055F, 0.018F, 0.30F, 112, 0xDC7655E8, 0.10F);
     }
 
-    private static void addAnomalyLayer(
-            FX fx, String name, float radius, float height, float y, float particleSize,
-            float emissionRate, int lifetime, int color, float orbitalSpeed, float turbulence
+    private static void addAnomalyModelLayer(
+            FX fx, String name, String modelName,
+            float x, float y, float z, float sizeX, float sizeY, float sizeZ,
+            float spawnX, float spawnY, float spawnZ,
+            float emissionRate, int lifetime, int color, float turbulence
     ) {
         ParticleEmitter emitter = new ParticleEmitter();
         emitter.setName(name);
@@ -377,31 +385,34 @@ public final class PhotonEffectBridge {
         config.setDuration(120);
         config.setLooping(true);
         config.setStartLifetime(NumberFunction.constant(lifetime));
-        config.setStartSpeed(NumberFunction.constant(0.10F));
-        config.setStartSize(new NumberFunction3(
-                particleSize, particleSize * 1.18F, particleSize));
+        config.setStartSpeed(NumberFunction.constant(0.08F));
+        config.setStartSize(new NumberFunction3(sizeX, sizeY, sizeZ));
         config.setStartColor(NumberFunction.color(color));
-        config.setMaxParticles(1500);
+        config.setMaxParticles(2);
         config.emission.setEmissionRate(NumberFunction.constant(emissionRate));
 
-        Sphere sphere = new Sphere();
-        sphere.setRadius(1.0F);
-        sphere.setRadiusThickness(0.56F);
-        config.shape.setShape(sphere);
-        config.shape.setPosition(new NumberFunction3(0.0F, y, 0.0F));
-        config.shape.setScale(new NumberFunction3(radius, height, radius));
+        Box shape = new Box();
+        shape.setEmitFrom(Box.Type.Volume);
+        config.shape.setShape(shape);
+        config.shape.setPosition(new NumberFunction3(x, y, z));
+        config.shape.setScale(new NumberFunction3(spawnX, spawnY, spawnZ));
 
-        config.velocityOverLifetime.setEnable(true);
-        config.velocityOverLifetime.setOrbitalMode(
-                com.lowdragmc.photon.client.gameobject.emitter.data.VelocityOverLifetimeSetting.OrbitalMode.AngularVelocity);
-        config.velocityOverLifetime.setOrbital(new NumberFunction3(0.0F, orbitalSpeed, 0.0F));
+        config.renderer.setRenderMode(RendererSetting.Particle.Mode.Model);
+        config.renderer.setModel(new IModelRenderer(new ResourceLocation(
+                "vfxshadersmod", "block/" + modelName)));
+        config.renderer.setUseBlockUV(false);
+        config.renderer.setShade(false);
+        config.material.setMaterial(new TextureMaterial(new ResourceLocation(
+                "vfxshadersmod", "textures/effects/solid_white.png")));
 
+        // Box da una velocidad ascendente mínima; el ruido mueve cada malla de forma
+        // independiente y hace bailar los bordes sin deshacer el cuerpo sólido.
         config.noise.setEnable(true);
-        config.noise.setFrequency(0.26F);
+        config.noise.setFrequency(0.30F);
         config.noise.setPosition(new NumberFunction3(
-                turbulence, turbulence * 0.78F, turbulence));
-        config.noise.setRotation(NumberFunction.constant(5.2F));
-        config.noise.setSize(NumberFunction.constant(turbulence * 0.42F));
+                turbulence, turbulence * 1.35F, turbulence));
+        config.noise.setRotation(NumberFunction.constant(3.2F));
+        config.noise.setSize(NumberFunction.constant(turbulence * 0.34F));
 
         enableParticleFadeOut(config);
         config.renderer.setBloomEffect(true);
@@ -411,18 +422,18 @@ public final class PhotonEffectBridge {
     }
 
     /**
-     * Tsunami de humo Photon: cuatro bandas de nubes densas forman una pared
-     * horizontal de hasta 15 bloques que avanza en círculo hasta 200 bloques de radio.
+     * Tsunami de humo: Photon emite una pared circular horizontal, no una columna.
+     * La textura translúcida y las cuatro alturas crean una masa densa con cresta irregular.
      */
     private static void addSmokeWave(FX fx) {
         addSmokeWaveLayer(fx, "Photon Smoke Tsunami Lower Body",
-                2.4F, 6.4F, 30.0F, 0xD8272933, 0.16F, 180, 0.34F);
-        addSmokeWaveLayer(fx, "Photon Smoke Tsunami Middle Body",
-                5.9F, 7.2F, 38.0F, 0xD83A3C47, 0.15F, 180, 0.36F);
+                2.2F, 17.0F, 17.0F, 0xD11D222B, 0.12F, 180, 0.48F);
+        addSmokeWaveLayer(fx, "Photon Smoke Tsunami Main Body",
+                5.8F, 19.0F, 21.0F, 0xD32A303B, 0.12F, 180, 0.54F);
         addSmokeWaveLayer(fx, "Photon Smoke Tsunami Upper Body",
-                9.4F, 6.6F, 32.0F, 0xC84D4B58, 0.13F, 180, 0.34F);
+                9.4F, 17.5F, 18.0F, 0xC63B414D, 0.10F, 180, 0.50F);
         addSmokeWaveLayer(fx, "Photon Smoke Tsunami Crest",
-                12.2F, 5.3F, 22.0F, 0xB66A6572, 0.10F, 180, 0.30F);
+                12.7F, 14.5F, 14.0F, 0xB85B606C, 0.09F, 180, 0.44F);
     }
 
     private static void addSmokeWaveLayer(
@@ -434,12 +445,12 @@ public final class PhotonEffectBridge {
         ParticleConfig config = emitter.config;
         config.setDuration(duration);
         config.setLooping(false);
-        config.setStartLifetime(NumberFunction.constant(84));
-        config.setStartSpeed(NumberFunction.constant(0.012F));
+        config.setStartLifetime(NumberFunction.constant(112));
+        config.setStartSpeed(NumberFunction.constant(0.018F));
         config.setStartSize(new NumberFunction3(
-                particleSize, particleSize * 1.22F, particleSize));
+                particleSize, particleSize * 1.24F, particleSize));
         config.setStartColor(NumberFunction.color(color));
-        config.setMaxParticles(1400);
+        config.setMaxParticles(1250);
         config.emission.setEmissionRate(NumberFunction.constant(emissionRate));
 
         Circle circle = new Circle();
@@ -448,19 +459,24 @@ public final class PhotonEffectBridge {
         config.shape.setShape(circle);
         config.shape.setPosition(new NumberFunction3(0.0F, y, 0.0F));
 
-        Curve radiusCurve = new Curve(0.0F, duration, 0.65F, 200.0F,
-                0.65F, "duration", "smoke tsunami radius");
+        Curve radiusCurve = new Curve(0.0F, duration, 0.8F, 200.0F,
+                0.8F, "duration", "smoke tsunami radius");
         radiusCurve.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
                 0.10F, 0.10F, 0.90F, 0.90F));
         config.shape.setScale(new NumberFunction3(
                 radiusCurve, NumberFunction.constant(1.0F), radiusCurve));
 
+        // Textura de humo con bordes suaves; la turbulencia no aplica gravedad,
+        // así que la nube se desplaza con el frente horizontal y no asciende sola.
+        config.material.setMaterial(new TextureMaterial(new ResourceLocation(
+                "vfxshadersmod", "textures/effects/smoke_cloud.png")));
+        config.renderer.setRenderMode(RendererSetting.Particle.Mode.Billboard);
         config.noise.setEnable(true);
-        config.noise.setFrequency(0.34F);
+        config.noise.setFrequency(0.40F);
         config.noise.setPosition(new NumberFunction3(
-                turbulence, turbulence * 0.72F, turbulence));
-        config.noise.setRotation(NumberFunction.constant(3.1F));
-        config.noise.setSize(NumberFunction.constant(turbulence * 0.75F));
+                turbulence, turbulence * 0.82F, turbulence));
+        config.noise.setRotation(NumberFunction.constant(2.7F));
+        config.noise.setSize(NumberFunction.constant(turbulence * 0.55F));
 
         enableParticleFadeOut(config);
         config.renderer.setBloomEffect(false);
@@ -469,17 +485,14 @@ public final class PhotonEffectBridge {
     }
 
     /**
-     * Descarga cósmica inspirada en la explosión del Punto Cero de Fortnite:
-
-    /**
      * Onda de choque de destrucción masiva: un frente de polvo cálido y fragmentos
      * minerales acompaña a las ondas azules sin sustituirlas.
      */
     private static void addPointZeroDestructionWave(FX fx) {
         addPointZeroRingWave(fx, "Photon Punto Cero Destruction Dust Front",
-                188.0F, 42, 13, 13.0F, 3, 0, 0xFFB9A18A, 1.0F);
+                188.0F, 42, 13, 13.0F, 3, 0, 0xFFB9A18A, 1.0F, 1.0F);
         addPointZeroRingWave(fx, "Photon Punto Cero Ember Shock Front",
-                172.0F, 36, 10, 9.0F, 7, 0, 0xFFFFC078, 1.0F);
+                172.0F, 36, 10, 9.0F, 7, 0, 0xFFFFC078, 1.0F, 1.0F);
     }
 
     /**
@@ -604,7 +617,7 @@ public final class PhotonEffectBridge {
      */
     private static void addPointZeroSphericalWave(
             FX fx, String name, float endRadius, int duration, int particleLifetime,
-            float rate, int delay, int color, float visualScale
+            float rate, int delay, int color, float visualScale, float spatialScale
     ) {
         ParticleEmitter emitter = new ParticleEmitter();
         emitter.setName(name);
@@ -655,7 +668,7 @@ public final class PhotonEffectBridge {
      */
     private static void addPointZeroRingWave(
             FX fx, String name, float endRadius, int duration, int particleLifetime,
-            float rate, int delay, int plane, int color, float visualScale
+            float rate, int delay, int plane, int color, float visualScale, float spatialScale
     ) {
         ParticleEmitter emitter = new ParticleEmitter();
         emitter.setName(name);
