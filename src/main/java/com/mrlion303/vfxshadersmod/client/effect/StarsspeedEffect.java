@@ -27,8 +27,9 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
     private int color = requestedColor;
     private long age;
     private Vec3 starOrigin = Vec3.ZERO;
-    private Vec3 starForward = new Vec3(0.0D, 0.0D, -1.0D);
-    private Vec3 starRight = new Vec3(1.0D, 0.0D, 0.0D);
+    // Orientación cardinal fija: norte (-Z) y este (+X), independiente de la cámara.
+    private static final Vec3 STAR_FORWARD = new Vec3(0.0D, 0.0D, -1.0D);
+    private static final Vec3 STAR_RIGHT = new Vec3(1.0D, 0.0D, 0.0D);
 
     public static void configureColor(int rgb) {
         requestedColor = rgb & 0xFFFFFF;
@@ -48,17 +49,11 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
         age = 0L;
         color = requestedColor;
 
-        // Fija el campo al lugar y orientación del jugador al activar el efecto.
-        // Después de esto, la cámara puede girar libremente sin arrastrar las estrellas.
+        // Fija el campo en la ubicación de activación, siempre orientado de norte a sur.
+        // La dirección que mire el jugador no interviene en la orientación del efecto.
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null) {
             starOrigin = minecraft.player.position();
-            Vec3 look = minecraft.player.getLookAngle();
-            Vec3 horizontalLook = new Vec3(look.x, 0.0D, look.z);
-            if (horizontalLook.lengthSqr() > 1.0E-6D) {
-                starForward = horizontalLook.normalize();
-                starRight = new Vec3(-starForward.z, 0.0D, starForward.x);
-            }
         }
     }
 
@@ -102,11 +97,10 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
         }
         buffers.endBatch(skyType);
 
-        // El campo queda anclado al punto y rumbo guardados al iniciar el efecto.
-        // No se recalculan con la cámara: girar o moverse no reposiciona las estrellas.
-        Vec3 horizonForward = starForward;
+        // Eje cardinal fijo norte-sur: norte es -Z y este es +X en Minecraft.
+        Vec3 horizonForward = STAR_FORWARD;
         Vec3 worldUp = new Vec3(0.0D, 1.0D, 0.0D);
-        Vec3 orbitRight = starRight;
+        Vec3 orbitRight = STAR_RIGHT;
 
         RenderType starType = VfxRenderTypes.skyAdditiveQuads();
         VertexConsumer stars = buffers.getBuffer(starType);
