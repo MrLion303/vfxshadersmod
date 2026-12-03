@@ -76,7 +76,7 @@ Para limpiar los efectos locales antes de seguir probando:
 - Las ondas de escaneo, aurora del suelo y trampolín deben seguir la superficie del terreno mediante su capa especializada. El trampolín también debe lanzar a los jugadores cuando el frente los alcanza.
 - Los discos de acreción de los agujeros negros deben quedar alineados con sus respectivos horizontes; estas capas se dibujan con los renderizadores propios del mod.
 - En `trampolin`, comprueba que se vea el frente cian y que las crestas sobresalgan del terreno; la altura depende de la configuración de potencia.
-- La lente gravitacional de pantalla está activa alrededor del agujero negro colocado. Si la cámara queda dentro o demasiado cerca del horizonte, el objeto se oculta temporalmente para evitar que la esfera negra envuelva toda la vista.
+- El agujero negro colocado debe mostrar el horizonte 3D y el disco de acreción. La lente gravitacional de pantalla está desactivada actualmente y no forma parte de esta prueba visual.
 - Activa efectos individualmente antes de probar varios a la vez para detectar cualquier caída de rendimiento.
 
 La compilación automática valida Java, recursos JSON y shaders GLSL, pero no puede confirmar el resultado visual de la GPU. La verificación final de aspecto y rendimiento requiere abrir Minecraft con Photon instalado. Los presets se generan mediante la API de Photon en tiempo de ejecución; no están empaquetados como archivos `.fx` editables en el editor de Photon.
