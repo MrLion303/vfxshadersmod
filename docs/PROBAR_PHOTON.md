@@ -72,7 +72,7 @@ Para limpiar los efectos locales antes de seguir probando:
 ## Qué verificar
 
 - Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` deben verse una sola vez. La aurora clásica, las barras musicales y Starsspeed deben usar sus renderizadores originales; el vórtice combina textura de referencia y partículas Photon.
-- Las bandas de la aurora y los anillos del portal deben conservar un movimiento continuo y no saltar a una posición distinta del efecto principal.
+- Las bandas de la aurora y las grietas del portal deben conservar un movimiento continuo y no saltar a una posición distinta del efecto principal.
 - Las ondas de escaneo, aurora del suelo y trampolín deben seguir la superficie del terreno mediante su capa especializada. El trampolín también debe lanzar a los jugadores cuando el frente los alcanza.
 - Los discos de acreción de los agujeros negros deben quedar alineados con sus respectivos horizontes; estas capas se dibujan con los renderizadores propios del mod.
 - En `trampolin`, comprueba que se vea el frente cian y que las crestas sobresalgan del terreno; la altura depende de la configuración de potencia.
