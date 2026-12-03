@@ -62,9 +62,9 @@ Los VFX se renderizan en cada cliente; el servidor sincroniza las órdenes, no b
 - `music_horizon_bars`: barras de neón alrededor del horizonte.
 - `rainbow_aurora`: cortinas de luz arcoíris del renderizador clásico.
 - `rainbow_aurora_photon`: variante separada de partículas y estelas Photon.
-- `rainbow_sky`: cielo de color uniforme, alternando tonos del arcoíris, con cenit cerrado y nubes teñidas.
-- `blackhole`: agujero negro en coordenadas del mundo, disco de acreción y distorsión fuerte del fondo.
-- `blackhole_sky`: agujero negro celeste gigante, fijo a 50° sobre el horizonte, con disco y lente gravitacional.
+- `rainbow_sky`: cúpula de cielo de color uniforme, alternando tonos del arcoíris; no recolorea las nubes.
+- `blackhole`: agujero negro en coordenadas del mundo, con horizonte 3D y disco de acreción; la distorsión de pantalla está desactivada.
+- `blackhole_sky`: agujero negro celeste gigante, fijo a 50° sobre el horizonte, con horizonte y disco de acreción procedurales.
 
 
 
@@ -103,7 +103,7 @@ Los efectos aparecen en los clientes de la misma dimensión que los jugadores se
 
 ## Efectos nuevos
 
-- `/vfx enable cloud_vortex` y `/vfx disable cloud_vortex`: vórtice de nubes celeste naranja rojizas en volumen 3D, con turbulencia y centro luminoso guiados por la imagen de referencia.
+- `/vfx enable cloud_vortex` y `/vfx disable cloud_vortex`: vórtice de nubes rojo-anaranjadas en volumen 3D, con turbulencia y centro luminoso generados proceduralmente.
 - `/vfx enable starsspeed <color>`: cielo de color uniforme con estelas rápidas y luz en el horizonte. El color es opcional; por defecto, azul.
 - `/vfx enable ground_aurora <x> <y> <z> <color>`: ondas de aurora sobre el terreno que se expanden desde el punto indicado.
 - `/vfx enable falling_stars` y `/vfx disable falling_stars`: lluvia de estrellas arcoíris diagonales.
