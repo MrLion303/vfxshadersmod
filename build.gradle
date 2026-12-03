@@ -48,8 +48,8 @@ sourceSets.main.resources {
     srcDir 'src/generated/resources'
 }
 
-// Genera texturas de referencia a partir de las imágenes guía del proyecto.
-// Se usan como mapas de color/densidad sobre geometría 3D y volúmenes raymarched.
+// Genera mapas de referencia heredados a partir de las imágenes guía del proyecto.
+// Se empaquetan como recursos, aunque los renderizadores activos actuales no los muestrean.
 def vfxReferenceResources = layout.buildDirectory.dir('generated/vfxReferenceResources')
 
 tasks.register('generateVfxReferenceTextures') {
