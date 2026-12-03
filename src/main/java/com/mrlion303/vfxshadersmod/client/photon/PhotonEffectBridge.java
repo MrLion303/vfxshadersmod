@@ -29,8 +29,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Puente del mod hacia el runtime real de Photon.
@@ -41,6 +44,8 @@ import java.util.List;
  */
 public final class PhotonEffectBridge {
     private static final List<ActiveOneShot> ONE_SHOTS = new ArrayList<>();
+    private static final Set<PhotonInstance> LIVE_INSTANCES =
+            Collections.newSetFromMap(new IdentityHashMap<>());
 
     private PhotonEffectBridge() {
     }
@@ -150,6 +155,14 @@ public final class PhotonEffectBridge {
     public static void clearOneShots() {
         for (ActiveOneShot shot : ONE_SHOTS) shot.handle.close();
         ONE_SHOTS.clear();
+    }
+
+    /** Cierra también runtimes que hayan quedado fuera de los mapas de efectos activos. */
+    public static void clearAllRuntimes() {
+        for (PhotonInstance instance : new ArrayList<>(LIVE_INSTANCES)) {
+            instance.stopNow();
+        }
+        LIVE_INSTANCES.clear();
     }
 
     private static final class ActiveOneShot {
@@ -1087,6 +1100,7 @@ public final class PhotonEffectBridge {
             runtime.getRoot().updateRotation(new Quaternionf(rotation));
             runtime.getRoot().updateScale(new Vector3f(1.0F, 1.0F, 1.0F));
             runtime.emmit(this);
+            LIVE_INSTANCES.add(this);
         }
 
         private void moveTo(Vec3 position) {
@@ -1100,7 +1114,13 @@ public final class PhotonEffectBridge {
             var current = runtime;
             runtime = null;
             if (current != null) {
-                current.destroy(true);
+                try {
+                    current.destroy(true);
+                } finally {
+                    LIVE_INSTANCES.remove(this);
+                }
+            } else {
+                LIVE_INSTANCES.remove(this);
             }
         }
 
