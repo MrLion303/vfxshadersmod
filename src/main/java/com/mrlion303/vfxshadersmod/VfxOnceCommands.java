@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -162,6 +163,11 @@ public final class VfxOnceCommands {
                 "Onda de trampolín iniciada en (%.1f, %.1f, %.1f): altura %.1f bloques, radio %.1f, velocidad %.2f bloques/tick.",
                 origin.x, origin.y, origin.z, power, radius, speed)), true);
         return 1;
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        ACTIVE_TRAMPOLIN_WAVES.clear();
     }
 
     @SubscribeEvent
