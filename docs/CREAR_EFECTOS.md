@@ -74,6 +74,6 @@ La compilación no garantiza que un shader se vea correctamente en todos los dri
 
 ## Cámara cinemática y ráfagas Photon
 
-`VfxCameraCommands` valida los objetivos en el servidor y envía órdenes privadas a cada jugador. `ClientVfxCameraController` realiza el movimiento en el cliente con una entidad auxiliar que nunca se añade al mundo. La vista de hombro usa tercera persona con desplazamiento lateral; la cámara fija usa primera persona para colocar el punto de vista exactamente en las coordenadas solicitadas.
+`VfxCameraCommands` valida los objetivos en el servidor y envía órdenes privadas a cada jugador. `ClientVfxCameraController` modifica la posición y orientación del objeto `Camera` del cliente, sin crear una entidad auxiliar ni cambiar la entidad de cámara de Minecraft. La vista de hombro usa tercera persona con desplazamiento lateral; la cámara fija también fuerza tercera persona para mantener visible el modelo del jugador desde las coordenadas solicitadas.
 
 Los tiempos se expresan en segundos o `false` para una transición instantánea. Las direcciones se convierten en yaw/pitch, incluidas diagonales entre un rumbo cardinal y arriba/abajo. `PhotonEffectBridge.playOneShot` retiene las ráfagas temporales de confeti/llamas y destruye sus runtimes tras terminar.
