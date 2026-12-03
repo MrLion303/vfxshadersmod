@@ -21,7 +21,7 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los b
 | `/vfx enable rainbow_aurora_photon` | Activa la variante Photon de la aurora arcoíris |
 | `/vfx disable rainbow_aurora_photon` | Desactiva esa variante |
 
-El tamaño del agujero negro del mundo es el diámetro de su horizonte en bloques (de 1 a 100). Las coordenadas aceptan números absolutos o relativos con `~`.
+El tamaño del agujero negro del mundo es el diámetro de su horizonte en bloques (de 1 a 100). Las coordenadas aceptan números absolutos o relativos con `~`. Al colocarlo con el comando de servidor, además del renderizado se activa un campo de atracción suave sobre las entidades cercanas; el comando local solo muestra el efecto visual.
 
 `/vfx disable all` no equivale a apagar absolutamente todos los sistemas del mod: no desactiva efectos ligados a jugadores, cámaras, movimiento ni los efectos de evento gestionados por `/vfxevento`.
 
