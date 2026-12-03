@@ -11,7 +11,7 @@
 - [x] Modelo de instancias colocadas con posición, dimensión, orientación, escala, duración y parámetros.
 - [x] Agujero negro situado en coordenadas absolutas o relativas con diámetro ajustable.
 - [x] Agujero negro celeste independiente.
-- [x] Pase GLSL de lente gravitacional para deformar la textura de la escena.
+- [ ] Conectar y probar el pase GLSL de lente gravitacional; la clase y el shader existen, pero el pase no está invocado actualmente.
 - [ ] Probar visualmente todos los efectos en un cliente real de Minecraft.
 - [ ] Ajustar geometría, profundidad, fuerza de la lente y rendimiento a partir de la prueba visual.
 - [ ] Probar el arranque en servidor dedicado.
