@@ -54,7 +54,7 @@ Ejemplos:
 /vfxmove empujon @a
 ```
 
-Los VFX se renderizan en cada cliente; el servidor sincroniza las órdenes, no buffers gráficos. La lente gravitacional de pantalla está activa alrededor del agujero negro colocado. Si la cámara queda dentro o demasiado cerca del horizonte, el objeto se oculta temporalmente para evitar que la esfera negra envuelva toda la vista; este efecto no altera los bloques ni sus colisiones.
+Los VFX se renderizan en cada cliente; el servidor sincroniza las órdenes, no buffers gráficos. El pase de lente gravitacional de pantalla está implementado, pero actualmente no se invoca. El horizonte 3D y el disco de acreción sí se renderizan; el efecto no altera los bloques ni sus colisiones.
 
 ## Efectos incluidos
 
