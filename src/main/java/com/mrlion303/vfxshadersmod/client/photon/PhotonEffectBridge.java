@@ -625,7 +625,7 @@ public final class PhotonEffectBridge {
         config.shape.setShape(sphere);
         config.shape.setPosition(new NumberFunction3(0.0F, 0.0F, 0.0F));
 
-        Curve radiusCurve = new Curve(0.0F, duration, 1.2F, endRadius,
+        Curve radiusCurve = new Curve(0.0F, duration, 1.2F * spatialScale, endRadius,
                 1.2F, "duration", "shockwave radius");
         radiusCurve.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
                 0.12F, 0.12F, 0.88F, 0.88F));
@@ -680,7 +680,7 @@ public final class PhotonEffectBridge {
                 0.0F,
                 plane == 2 ? 90.0F : 0.0F));
 
-        Curve radiusCurve = new Curve(0.0F, duration, 0.8F, endRadius,
+        Curve radiusCurve = new Curve(0.0F, duration, 0.8F * spatialScale, endRadius,
                 0.8F, "duration", "radial wave radius");
         radiusCurve.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
                 0.10F, 0.10F, 0.90F, 0.90F));
