@@ -61,7 +61,8 @@ public final class PhotonEffectBridge {
         CONFETTI,
         CONFETTI_CYAN,
         FLAMES,
-        POINT_ZERO
+        POINT_ZERO,
+        MINI_POINT_ZERO
     }
 
     /**
@@ -128,6 +129,7 @@ public final class PhotonEffectBridge {
             case "llamas" -> { preset = Preset.FLAMES; lifetime = 100; }
             // Deja terminar las partículas y las estelas antes de destruir el runtime.
             case "punto_cero" -> { preset = Preset.POINT_ZERO; lifetime = 190; }
+            case "mini_punto_cero" -> { preset = Preset.MINI_POINT_ZERO; lifetime = 190; }
             default -> { return; }
         }
         Handle handle = play(level, position, preset, 0, 1.0F);
@@ -274,7 +276,8 @@ public final class PhotonEffectBridge {
                             0xFFDDFBFF, 0xFF62D5EA, 0xFF9EECFF, 0xFF36BCE8},
                     "Photon Cyan Confetti Cannon");
             case FLAMES -> addFlameBurst(fx);
-            case POINT_ZERO -> addPointZeroBurst(fx);
+            case POINT_ZERO -> addPointZeroBurst(fx, 1.0F);
+            case MINI_POINT_ZERO -> addPointZeroBurst(fx, 2.5F / 194.0F);
             case BLACK_HOLE_SKY -> {
                 // En el cielo, el disco se orienta hacia el observador y coincide con la escala del shader.
                 addRing(fx, "Photon Sky Accretion Outer", 4.05F * safeScale, 0.0F, 6.0F, 95, 0.08F, 0.16F, 0xFFFFA34A, 0);
@@ -294,40 +297,40 @@ public final class PhotonEffectBridge {
      * ondas radiales en varios planos, una envolvente esférica y filamentos eléctricos
      * que recorren cientos de bloques en 3D. Todo se ejecuta en Photon.
      */
-    private static void addPointZeroBurst(FX fx) {
+    private static void addPointZeroBurst(FX fx, float spatialScale) {
 
         // Onda espacial que se expande en todas las direcciones.
         addPointZeroSphericalWave(fx, "Photon Punto Cero Spherical Shockwave",
-                168.0F, 34, 10, 16.0F, 0, 0xFF8DEBFF);
+                168.0F * spatialScale, 34, 10, 16.0F, 0, 0xFF8DEBFF);
 
         // Tres frentes ortogonales crean la lectura de una onda que atraviesa el cielo,
         // en vez de una explosión convencional de fuego o pólvora.
         addPointZeroRingWave(fx, "Photon Punto Cero Horizontal Wave",
-                192.0F, 38, 9, 22.0F, 0, 0, 0xFF63D9FF);
+                192.0F * spatialScale, 38, 9, 22.0F, 0, 0, 0xFF63D9FF);
         addPointZeroRingWave(fx, "Photon Punto Cero Vertical Wave A",
-                174.0F, 36, 9, 22.0F, 4, 1, 0xFFB4F4FF);
+                174.0F * spatialScale, 36, 9, 22.0F, 4, 1, 0xFFB4F4FF);
         addPointZeroRingWave(fx, "Photon Punto Cero Vertical Wave B",
-                182.0F, 37, 9, 22.0F, 8, 2, 0xFF9AAEFF);
+                182.0F * spatialScale, 37, 9, 22.0F, 8, 2, 0xFF9AAEFF);
 
         // Onda circular celeste y translúcida que acompaña la expansión principal.
-        addPointZeroTranslucentWave(fx);
+        addPointZeroTranslucentWave(fx, spatialScale);
 
         // Los rayos ahora recorren prácticamente el mismo radio que las ondas exteriores.
         // Tres capas con velocidades, densidades y tonos distintos producen una descarga
         // mucho más grande, con filamentos cian, hielo y azul eléctrico.
         addPointZeroRayLayer(fx, "Photon Punto Cero Azure Rays",
-                68.0F, 23.0F, 58, 0, 0xFF48CFFF, 0.090F, 72);
+                68.0F * spatialScale, 23.0F, 58, 0, 0xFF48CFFF, 0.090F, 72);
         addPointZeroRayLayer(fx, "Photon Punto Cero Ice Rays",
-                78.0F, 13.0F, 54, 2, 0xFFEAFBFF, 0.060F, 74);
+                78.0F * spatialScale, 13.0F, 54, 2, 0xFFEAFBFF, 0.060F, 74);
         addPointZeroRayLayer(fx, "Photon Punto Cero Indigo Rays",
-                60.0F, 14.0F, 64, 5, 0xFF657BFF, 0.055F, 78);
+                60.0F * spatialScale, 14.0F, 64, 5, 0xFF657BFF, 0.055F, 78);
     }
 
     /**
      * Onda circular de baja opacidad que crece junto con la descarga principal.
      * El alpha inicial es tenue y el gradiente de Photon la desvanece gradualmente.
      */
-    private static void addPointZeroTranslucentWave(FX fx) {
+    private static void addPointZeroTranslucentWave(FX fx, float spatialScale) {
         ParticleEmitter emitter = new ParticleEmitter();
         emitter.setName("Photon Punto Cero 3D Translucent Cyan Sphere");
         emitter.setDelay(1);
@@ -350,7 +353,7 @@ public final class PhotonEffectBridge {
         config.shape.setShape(sphere);
         config.shape.setPosition(new NumberFunction3(0.0F, 0.0F, 0.0F));
 
-        Curve radiusCurve = new Curve(0.0F, 44.0F, 0.8F, 194.0F,
+        Curve radiusCurve = new Curve(0.0F, 44.0F, 0.8F * spatialScale, 194.0F * spatialScale,
                 0.8F, "duration", "translucent 3D shockwave radius");
         radiusCurve.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
                 0.10F, 0.10F, 0.90F, 0.90F));
