@@ -347,6 +347,72 @@ public final class PhotonEffectBridge {
     }
 
     /**
+     * Onda de choque de destrucción masiva: un frente de polvo cálido y fragmentos
+     * minerales acompaña a las ondas azules sin sustituirlas.
+     */
+    private static void addPointZeroDestructionWave(FX fx) {
+        addPointZeroRingWave(fx, "Photon Punto Cero Destruction Dust Front",
+                188.0F, 42, 13, 13.0F, 3, 0, 0xFFB9A18A);
+        addPointZeroRingWave(fx, "Photon Punto Cero Ember Shock Front",
+                172.0F, 36, 10, 9.0F, 7, 0, 0xFFFFC078);
+    }
+
+    /**
+     * Tres capas de fragmentos y polvo salen disparadas desde el núcleo.
+     * Solo se añade al Punto Cero original; Mini Punto Cero no pasa por aquí.
+     */
+    private static void addPointZeroDebrisBurst(FX fx) {
+        int[] colors = {0xFF6B7782, 0xFF9B8E82, 0xFFC1B8AC, 0xFFFFC078};
+        float[] speeds = {22.0F, 28.0F, 18.0F, 24.0F};
+        for (int i = 0; i < colors.length; i++) {
+            ParticleEmitter emitter = new ParticleEmitter();
+            emitter.setName("Photon Punto Cero Destruction Debris " + (i + 1));
+            emitter.setDelay(2 + i * 3);
+            ParticleConfig config = emitter.config;
+            config.setDuration(24 + i * 3);
+            config.setLooping(false);
+            config.setStartLifetime(NumberFunction.constant(42 + i * 5));
+            config.setStartSpeed(NumberFunction.constant(speeds[i]));
+            config.setStartSize(new NumberFunction3(0.10F + i * 0.025F,
+                    0.16F + i * 0.025F, 0.10F + i * 0.025F));
+            config.setStartColor(NumberFunction.color(colors[i]));
+            config.setMaxParticles(220);
+            config.emission.setEmissionRate(NumberFunction.constant(5.0F + i * 1.5F));
+
+            Sphere sphere = new Sphere();
+            sphere.setRadius(1.0F);
+            sphere.setRadiusThickness(0.92F);
+            config.shape.setShape(sphere);
+            config.shape.setPosition(new NumberFunction3(0.0F, 0.0F, 0.0F));
+            config.shape.setScale(new NumberFunction3(0.8F, 0.65F, 0.8F));
+
+            config.physics.setEnable(true);
+            config.physics.setHasCollision(false);
+            config.physics.setGravity(NumberFunction.constant(0.48F + i * 0.08F));
+            config.physics.setFriction(NumberFunction.constant(0.986F));
+
+            config.noise.setEnable(true);
+            config.noise.setFrequency(0.32F);
+            config.noise.setPosition(new NumberFunction3(0.08F, 0.06F, 0.08F));
+            config.noise.setRotation(NumberFunction.constant(2.6F));
+            config.noise.setSize(NumberFunction.constant(0.035F));
+
+            config.trails.setEnable(i == 3);
+            config.trails.setRatio(0.72F);
+            config.trails.setLifetime(NumberFunction.constant(0.28F));
+            config.trails.setInheritParticleColor(true);
+            config.trails.setSizeAffectsWidth(false);
+            config.trails.config.setTime(12);
+            config.trails.config.setMinVertexDistance(0.04F);
+            config.trails.config.setWidthOverTrail(NumberFunction.constant(0.045F));
+            config.trails.config.setColorOverTrail(NumberFunction.color(colors[i]));
+            config.renderer.setBloomEffect(true);
+            config.renderer.setBloomColor(colors[i]);
+            fx.getMainFX().objects().add(emitter);
+        }
+    }
+
+    /**
      * Onda circular de baja opacidad que crece junto con la descarga principal.
      * El alpha inicial es tenue y el gradiente de Photon la desvanece gradualmente.
      */
