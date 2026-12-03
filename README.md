@@ -61,7 +61,7 @@ El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el
 - **music_sync_bars (Barras Sync):** copia visual independiente que reacciona a los sonidos que empiezan a reproducirse en el cliente local. Se activa con `/vfx enable music_sync_bars` y se desactiva con `/vfx disable music_sync_bars`; no sincroniza los impulsos entre jugadores.
 - **rainbow_aurora:** aurora arcoíris clásica con cortinas geométricas ondulantes y gradientes de color, restaurada a su renderizador original.
 - **rainbow_sky:** dibuja una cúpula celeste de color uniforme que va cambiando de azul a rojo y a los demás tonos del arcoíris. Cubre el cenit; actualmente no recolorea las nubes ni los bloques.
-- **blackhole:** agujero negro en coordenadas del mundo con horizonte negro compacto, disco de acreción blanco-dorado/naranja y lente gravitacional de pantalla. En los comandos de servidor también aplica una atracción gravitacional suave a las entidades cercanas; el comando local solo representa el efecto visual. Si la cámara queda dentro del horizonte, se oculta temporalmente el objeto para evitar envolver la vista en negro.
+- **blackhole:** agujero negro en coordenadas del mundo con horizonte negro compacto y disco de acreción blanco-dorado/naranja. En los comandos de servidor también aplica una atracción gravitacional suave a las entidades cercanas; el comando local solo representa el efecto visual. El pase de distorsión de pantalla está implementado, pero actualmente no se conecta al renderizado.
 - **blackhole_sky:** versión gigantesca colocada en el cielo, renderizada con geometría y shaders propios. No inicia un preset de partículas Photon; los agujeros negros colocados tampoco añaden emisores Photon duplicados al disco de acreción.
 - **cloud_vortex:** vórtice de nubes rojo-anaranjadas con raymarching volumétrico 3D y ruido fractal generado en GLSL. Actualmente no consume la imagen guía como textura ni inicia un preset Photon adicional.
 - **rainbow_aurora_photon:** variante independiente de la aurora arcoíris, con bandas orbitales, bloom y estelas largas de Photon.
@@ -76,7 +76,7 @@ El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el
 - **Anomalía:** filamento de energía celeste que emerge lentamente del suelo, alcanza 8 bloques y se mantiene animado hasta la orden de desactivación. Su retirada también está animada.
 - **Tsunami de Humo:** frente circular de humo de 200 bloques de radio y 15 bloques de altura. Muestrea el terreno natural cargado y evita tomar árboles, hojas o estructuras como superficie; el número de partículas está limitado por un muestreo angular fijo.
 
-La lente de pantalla del agujero negro colocado usa una zona de influencia limitada alrededor del horizonte para conservar una distorsión gravitacional sutil sin crear un contorno exterior enorme. El horizonte 3D y el disco de acreción siguen activos. El efecto visual no simula relatividad general ni altera bloques o colisiones; el aspecto final debe comprobarse dentro de Minecraft.
+El agujero negro colocado conserva el horizonte 3D y el disco de acreción. La clase del pase de lente gravitacional de pantalla permanece en el proyecto, pero su llamada está desactivada; actualmente no hay deformación de pantalla. El efecto no simula relatividad general ni altera bloques o colisiones; el aspecto final debe comprobarse dentro de Minecraft.
 
 ## Probar la migración
 
