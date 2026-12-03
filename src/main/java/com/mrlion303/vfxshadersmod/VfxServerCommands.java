@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -251,6 +252,11 @@ public final class VfxServerCommands {
                 () -> Component.literal(effect + ": " + (isActive ? "ACTIVO" : "INACTIVO")
                         + " según la última orden ejecutada en el servidor."), false);
         return 1;
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        ACTIVE_BY_DIMENSION.clear();
     }
 
     private static Set<String> active(ServerLevel level) {
