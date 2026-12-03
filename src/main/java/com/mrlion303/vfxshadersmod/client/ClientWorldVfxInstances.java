@@ -1,6 +1,5 @@
 package com.mrlion303.vfxshadersmod.client;
 
-import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
 import com.mrlion303.vfxshadersmod.core.effect.EffectId;
 import com.mrlion303.vfxshadersmod.core.effect.WorldVfxInstance;
 import net.minecraft.client.Minecraft;
@@ -17,7 +16,6 @@ import java.util.UUID;
 /** Almacén local de apariciones situadas en coordenadas del mundo. */
 public final class ClientWorldVfxInstances {
     private static final Map<UUID, WorldVfxInstance> INSTANCES = new LinkedHashMap<>();
-    private static final Map<UUID, PhotonEffectBridge.Handle> PHOTON_PLACED = new LinkedHashMap<>();
 
     private ClientWorldVfxInstances() {
     }
@@ -40,7 +38,6 @@ public final class ClientWorldVfxInstances {
                 scale, level.getGameTime(), durationTicks, parameters
         );
         INSTANCES.put(instance.instanceId(), instance);
-        startPhotonForPlacedInstance(instance, level);
         return instance;
     }
 
@@ -53,9 +50,6 @@ public final class ClientWorldVfxInstances {
         }
         INSTANCES.put(instance.instanceId(), instance);
         Level level = Minecraft.getInstance().level;
-        if (instance.belongsTo(level)) {
-            startPhotonForPlacedInstance(instance, level);
-        }
         return true;
     }
 
@@ -65,16 +59,7 @@ public final class ClientWorldVfxInstances {
 
     public static boolean remove(UUID instanceId) {
         WorldVfxInstance removed = INSTANCES.remove(instanceId);
-        PhotonEffectBridge.Handle photon = PHOTON_PLACED.remove(instanceId);
-        if (photon != null) {
-            photon.close();
-        }
         return removed != null;
-    }
-
-    private static void startPhotonForPlacedInstance(WorldVfxInstance instance, Level level) {
-        // La superficie procedural del agujero negro ya incluye el disco de acreción.
-        // Los emisores duplicados podían crear un anillo desprendido de la silueta.
     }
 
     public static int removeByEffect(EffectId effectId) {
@@ -135,10 +120,6 @@ public final class ClientWorldVfxInstances {
     }
 
     public static void clear() {
-        for (PhotonEffectBridge.Handle handle : PHOTON_PLACED.values()) {
-            handle.close();
-        }
-        PHOTON_PLACED.clear();
         INSTANCES.clear();
     }
 
