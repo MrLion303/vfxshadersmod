@@ -7,7 +7,7 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfx list`: muestra los efectos disponibles.
 - `/vfx enable <efecto>` y `/vfx disable <efecto>`: activan o desactivan un efecto.
 - `/vfx toggle <efecto>`: alterna su estado.
-- `/vfx disable all`: limpia todos los VFX.
+- `/vfx disable all`: limpia los efectos globales del catálogo y las instancias VFX colocadas. No desactiva efectos ligados a jugadores, cámaras, movimiento ni los efectos de evento (`/vfxevento`).
 - `/vfx enable blackhole <tamaño> <x> <y> <z>`: coloca un agujero negro de entre 1 y 100 bloques de diámetro.
 - `/vfx disable blackhole`: elimina los agujeros negros colocados.
 - `/vfx enable blackhole_sky`: muestra un agujero negro celeste gigante fijado a 50° sobre el horizonte.
@@ -62,17 +62,17 @@ El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el
 - **rainbow_aurora:** aurora arcoíris clásica con cortinas geométricas ondulantes y gradientes de color, restaurada a su renderizador original.
 - **rainbow_sky:** pinta uniformemente el cielo y va cambiando de azul a rojo y a los demás colores del arcoíris. Cubre el cenit y tiñe las nubes sin recolorear los bloques cercanos.
 - **blackhole:** agujero negro en coordenadas del mundo con horizonte negro compacto, disco de acreción blanco-dorado/naranja y lente gravitacional de pantalla. Si la cámara queda dentro del horizonte, se oculta temporalmente el objeto para evitar envolver la vista en negro.
-- **blackhole_sky:** versión gigantesca colocada en el cielo con el disco de partículas de Photon alineado con la acreción GLSL; los agujeros negros colocados usan un preset Photon separado con el disco casi horizontal.
-- **cloud_vortex:** vórtice de nubes rojo-anaranjadas con raymarching volumétrico 3D. La imagen guía aporta el mapa de densidad y color en cada capa de profundidad, mientras Photon añade partículas y estelas.
+- **blackhole_sky:** versión gigantesca colocada en el cielo, renderizada con geometría y shaders propios. No inicia un preset de partículas Photon; los agujeros negros colocados tampoco añaden emisores Photon duplicados al disco de acreción.
+- **cloud_vortex:** vórtice de nubes rojo-anaranjadas con raymarching volumétrico 3D. La imagen guía aporta el mapa de densidad y color en cada capa de profundidad; el efecto se dibuja con el renderer propio y no inicia un preset Photon adicional.
 - **rainbow_aurora_photon:** variante independiente de la aurora arcoíris, con bandas orbitales, bloom y estelas largas de Photon.
 - **starsspeed:** campo original de estrellas veloces y estelas curvas sobre una cúpula celeste tintada. Permite seleccionar el color y conserva el renderer previo a Photon.
 - **ground_aurora:** ondas Photon de radio creciente acompañadas por bandas propias que se adaptan al relieve; permite personalizar el color.
 - **falling_stars:** lluvia de partículas arcoíris de Photon con estelas y colisiones que retiran las estrellas al tocar el terreno.
-- **sky_portal:** anillos Photon que crecen durante la apertura y fragmentos orbitales con estelas alrededor de una ventana galáctica con shader propio. Usa `panorama_overlay.png` si está presente; si falta, el shader crea un interior procedural.
+- **sky_portal:** ventana galáctica con shader propio y geometría de apertura. Usa `panorama_overlay.png` si está presente; si falta, el shader crea un interior procedural. No inicia un preset Photon adicional.
 - **scan:** onda Photon con radio animado por curva, complementada por un aro propio que sigue la superficie de los bloques cargados.
 - **trampolin:** reconstruye la superficie visible desde el búfer de profundidad y desplaza las texturas y los bordes de los bloques según una cresta radial, sin modificar permanentemente el mapa.
-- **punto_cero:** explosión cósmica de un solo uso construida con emisores Photon: núcleo blanco-cian, envolvente esférica, tres ondas radiales ortogonales y rayos con estelas largas y bloom. No rompe bloques ni aplica daño o impulso.
-- **mini_punto_cero (Mini Punto Cero):** reutiliza los mismos emisores y la misma animación de Punto Cero, reduciendo sus dimensiones espaciales a 5 × 5 bloques sin alterar el efecto original.
+- **punto_cero:** explosión cósmica de un solo uso construida con emisores Photon: núcleo blanco-cian, envolvente esférica, tres ondas radiales ortogonales, rayos con estelas largas y bloom. La variante grande añade una onda de choque de polvo cálido y fragmentos. No rompe bloques ni aplica daño o impulso.
+- **mini_punto_cero (Mini Punto Cero):** reutiliza la base de emisores de Punto Cero, reducida a una extensión aproximada de 5 × 5 bloques. Conserva su diseño compacto y no incorpora la onda de destrucción ni los fragmentos exclusivos de la variante grande.
 - **Anomalía:** filamento de energía celeste que emerge lentamente del suelo, alcanza 8 bloques y se mantiene animado hasta la orden de desactivación. Su retirada también está animada.
 - **Tsunami de Humo:** frente circular de humo de 200 bloques de radio y 15 bloques de altura. Muestrea el terreno natural cargado y evita tomar árboles, hojas o estructuras como superficie; el número de partículas está limitado por un muestreo angular fijo.
 
