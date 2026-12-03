@@ -27,7 +27,7 @@ Entra a un mundo de prueba, activa un efecto a la vez y revisa su posición, mov
 
 ### Efectos clásicos y compuestos
 
-Las barras musicales, la aurora clásica y Starsspeed usan sus renderizadores originales. El vórtice usa raymarching volumétrico 3D con la referencia integrada como mapa de densidad/color y partículas Photon secundarias.
+Las barras musicales, la aurora clásica, Starsspeed y el vórtice usan sus renderizadores propios. El vórtice usa raymarching volumétrico 3D con la referencia integrada como mapa de densidad/color; no inicia un preset Photon secundario.
 
 ```text
 /vfx enable music_horizon_bars
@@ -42,7 +42,7 @@ Las barras musicales, la aurora clásica y Starsspeed usan sus renderizadores or
 
 ### Efectos compuestos
 
-Estos combinan partículas Photon con una capa especializada del mod cuando se necesita teñir todo el cielo, deformar la escena, seguir el relieve o conservar la física del servidor.
+Estos combinan los renderizadores y shaders propios con Photon solo cuando el efecto lo necesita: las ondas de terreno y el trampolín usan emisores Photon; el portal, el agujero negro celeste y el cielo arcoíris se dibujan con sus capas especializadas.
 
 ```text
 /vfx enable starsspeed blue
@@ -74,7 +74,7 @@ Para limpiar los efectos locales antes de seguir probando:
 - Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` deben verse una sola vez. La aurora clásica, las barras musicales y Starsspeed deben usar sus renderizadores originales; el vórtice combina textura de referencia y partículas Photon.
 - Las bandas de la aurora y los anillos del portal deben conservar un movimiento continuo y no saltar a una posición distinta del efecto principal.
 - Las ondas de escaneo, aurora del suelo y trampolín deben seguir la superficie del terreno mediante su capa especializada. El trampolín también debe lanzar a los jugadores cuando el frente los alcanza.
-- Los discos Photon del agujero negro colocado y del agujero negro celeste deben compartir el plano de sus respectivos discos visuales.
+- Los discos de acreción de los agujeros negros deben quedar alineados con sus respectivos horizontes; estas capas se dibujan con los renderizadores propios del mod.
 - En `trampolin`, comprueba que se vea el frente cian y que las crestas sobresalgan del terreno; la altura depende de la configuración de potencia.
 - La lente gravitacional de pantalla está activa alrededor del agujero negro colocado. Si la cámara queda dentro o demasiado cerca del horizonte, el objeto se oculta temporalmente para evitar que la esfera negra envuelva toda la vista.
 - Activa efectos individualmente antes de probar varios a la vez para detectar cualquier caída de rendimiento.
