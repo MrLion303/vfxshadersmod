@@ -53,7 +53,6 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          import re
           from pathlib import Path
 
           root = Path("src/main/resources/assets")
@@ -66,7 +65,11 @@ jobs:
               vertex_path = root / namespace / "shaders" / "core" / (vertex_name + ".vsh")
               source = vertex_path.read_text(encoding="utf-8")
               declared = set(descriptor.get("attributes", []))
-              required = set(re.findall(r"^\\s*in\\s+\\w+\\s+(\\w+)\\s*;", source, re.MULTILINE))
+              required = set()
+              for line in source.splitlines():
+                  parts = line.strip().rstrip(";").split()
+                  if len(parts) == 3 and parts[0] == "in":
+                      required.add(parts[2])
               missing = sorted(required - declared)
               if missing:
                   raise SystemExit(
