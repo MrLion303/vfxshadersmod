@@ -193,6 +193,11 @@ public final class ClientVfxManager {
                 }
             } catch (RuntimeException exception) {
                 LOGGER.error("El efecto VFX {} falló y será desactivado", entry.getKey(), exception);
+                try {
+                    entry.getValue().onStop(context);
+                } catch (RuntimeException stopException) {
+                    LOGGER.warn("No se pudo limpiar {} después del error de tick", entry.getKey(), stopException);
+                }
                 stopPhoton(entry.getKey());
                 iterator.remove();
             }
