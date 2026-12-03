@@ -332,11 +332,11 @@ public final class PhotonEffectBridge {
         // Tres capas con velocidades, densidades y tonos distintos producen una descarga
         // mucho más grande, con filamentos cian, hielo y azul eléctrico.
         addPointZeroRayLayer(fx, "Photon Punto Cero Azure Rays",
-                68.0F * spatialScale, 23.0F, 58, 0, 0xFF48CFFF, 0.090F, 72);
+                68.0F * spatialScale, 23.0F, 58, 0, 0xFF48CFFF, 0.090F, 72, spatialScale);
         addPointZeroRayLayer(fx, "Photon Punto Cero Ice Rays",
-                78.0F * spatialScale, 13.0F, 54, 2, 0xFFEAFBFF, 0.060F, 74);
+                78.0F * spatialScale, 13.0F, 54, 2, 0xFFEAFBFF, 0.060F, 74, spatialScale);
         addPointZeroRayLayer(fx, "Photon Punto Cero Indigo Rays",
-                60.0F * spatialScale, 14.0F, 64, 5, 0xFF657BFF, 0.055F, 78);
+                60.0F * spatialScale, 14.0F, 64, 5, 0xFF657BFF, 0.055F, 78, spatialScale);
     }
 
     /**
@@ -526,7 +526,7 @@ public final class PhotonEffectBridge {
      */
     private static void addPointZeroRayLayer(
             FX fx, String name, float speed, float rate, int lifetime,
-            int delay, int color, float trailWidth, int trailTime
+            int delay, int color, float trailWidth, int trailTime, float spatialScale
     ) {
         ParticleEmitter emitter = new ParticleEmitter();
         emitter.setName(name);
@@ -534,7 +534,7 @@ public final class PhotonEffectBridge {
         ParticleConfig config = emitter.config;
         config.setDuration(15);
         config.setLooping(false);
-        config.setStartLifetime(NumberFunction.constant(lifetime));
+        config.setStartLifetime(NumberFunction.constant(Math.max(1.0F, lifetime * spatialScale)));
         config.setStartSpeed(NumberFunction.constant(speed));
         config.setStartSize(new NumberFunction3(0.060F, 0.060F, 0.060F));
         config.setStartColor(NumberFunction.color(color));
@@ -556,10 +556,10 @@ public final class PhotonEffectBridge {
 
         config.trails.setEnable(true);
         config.trails.setRatio(0.99F);
-        config.trails.setLifetime(NumberFunction.constant(1.55F));
+        config.trails.setLifetime(NumberFunction.constant(1.55F * spatialScale));
         config.trails.setInheritParticleColor(true);
         config.trails.setSizeAffectsWidth(false);
-        config.trails.config.setTime(trailTime);
+        config.trails.config.setTime(Math.max(1, Math.round(trailTime * spatialScale)));
         config.trails.config.setMinVertexDistance(0.025F);
         config.trails.config.setWidthOverTrail(NumberFunction.constant(trailWidth));
         config.trails.config.setColorOverTrail(NumberFunction.color(color));
