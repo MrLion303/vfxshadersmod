@@ -85,7 +85,7 @@ public final class ClientPlayerVfxRenderer {
         PoseStack.Pose pose = event.getPoseStack().last();
         Vec3 camera = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
-        var lineType = VfxRenderTypes.additiveLines();
+        var lineType = VfxRenderTypes.additiveLinesOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(lineType);
         boolean drew = false;
 
