@@ -49,6 +49,32 @@ jobs:
             glslangValidator -S "$stage" "$shader"
           done < <(find src/main/resources/assets/vfxshadersmod/shaders/core/vfx -type f \( -name '*.fsh' -o -name '*.vsh' \) -print0)
 
+      - name: Validar atributos de los shaders
+        run: |
+          python - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path("src/main/resources/assets")
+          for descriptor_path in sorted(root.glob("*/shaders/core/vfx/*.json")):
+              with descriptor_path.open(encoding="utf-8") as stream:
+                  descriptor = json.load(stream)
+
+              namespace = descriptor_path.parts[-5]
+              vertex_name = descriptor["vertex"].split(":", 1)[1]
+              vertex_path = root / namespace / "shaders" / "core" / (vertex_name + ".vsh")
+              source = vertex_path.read_text(encoding="utf-8")
+              declared = set(descriptor.get("attributes", []))
+              required = set(re.findall(r"^\\s*in\\s+\\w+\\s+(\\w+)\\s*;", source, re.MULTILINE))
+              missing = sorted(required - declared)
+              if missing:
+                  raise SystemExit(
+                      f"{descriptor_path}: faltan atributos del vertex shader en el JSON: {', '.join(missing)}"
+                  )
+              print(f"Interfaz válida: {descriptor_path}")
+          PY
+
       - name: Validar JSON de recursos
         run: |
           python - <<'PY'
