@@ -1096,11 +1096,16 @@ public final class PhotonEffectBridge {
         @Override
         public void start() {
             runtime = fx.createRuntime();
-            runtime.getRoot().updatePos(toVector(position));
-            runtime.getRoot().updateRotation(new Quaternionf(rotation));
-            runtime.getRoot().updateScale(new Vector3f(1.0F, 1.0F, 1.0F));
-            runtime.emmit(this);
             LIVE_INSTANCES.add(this);
+            try {
+                runtime.getRoot().updatePos(toVector(position));
+                runtime.getRoot().updateRotation(new Quaternionf(rotation));
+                runtime.getRoot().updateScale(new Vector3f(1.0F, 1.0F, 1.0F));
+                runtime.emmit(this);
+            } catch (RuntimeException exception) {
+                stopNow();
+                throw exception;
+            }
         }
 
         private void moveTo(Vec3 position) {
