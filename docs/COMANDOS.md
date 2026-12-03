@@ -16,7 +16,7 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los b
 | `/vfx disable blackhole` | Elimina todos los agujeros negros colocados |
 | `/vfx enable blackhole_sky` | Activa el agujero negro celeste gigante |
 | `/vfx disable blackhole_sky` | Desactiva el agujero celeste |
-| `/vfx enable rainbow_sky` | Colorea uniformemente el cielo y las nubes |
+| `/vfx enable rainbow_sky` | Dibuja una cúpula de cielo con colores del arcoíris; no recolorea las nubes |
 | `/vfx disable rainbow_sky` | Desactiva el cielo de colores |
 | `/vfx enable rainbow_aurora_photon` | Activa la variante Photon de la aurora arcoíris |
 | `/vfx disable rainbow_aurora_photon` | Desactiva esa variante |
