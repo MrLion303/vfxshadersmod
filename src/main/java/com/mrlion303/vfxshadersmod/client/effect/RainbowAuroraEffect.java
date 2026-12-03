@@ -74,7 +74,7 @@ public final class RainbowAuroraEffect implements VfxEffect, ClientVfxRenderer {
         double time = age + partialTick;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType renderType = VfxRenderTypes.additiveQuads();
+        RenderType renderType = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
