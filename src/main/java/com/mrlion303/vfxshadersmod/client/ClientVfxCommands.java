@@ -94,7 +94,7 @@ public final class ClientVfxCommands {
         source.sendSuccess(() -> Component.literal("Los bloques de comandos también pueden ejecutar /vfx; las órdenes se replican a los clientes de la dimensión."), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal toggle <efecto> — alterna su estado"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal status <efecto> — consulta el estado"), false);
-        source.sendSuccess(() -> Component.literal("/vfxlocal disable all — limpia todos los VFX locales"), false);
+        source.sendSuccess(() -> Component.literal("/vfxlocal disable all — limpia los efectos globales y las instancias colocadas de este cliente"), false);
         source.sendSuccess(() -> Component.literal("El tamaño es el diámetro en bloques (1 a 100); el valor normal es 10."), false);
         source.sendSuccess(() -> Component.literal("Las coordenadas aceptan valores absolutos o relativos con ~."), false);
         return 1;
