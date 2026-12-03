@@ -27,7 +27,7 @@ Entra a un mundo de prueba, activa un efecto a la vez y revisa su posición, mov
 
 ### Efectos clásicos y compuestos
 
-Las barras musicales, la aurora clásica, Starsspeed y el vórtice usan sus renderizadores propios. El vórtice usa raymarching volumétrico 3D con la referencia integrada como mapa de densidad/color; no inicia un preset Photon secundario.
+Las barras musicales, la aurora clásica, Starsspeed y el vórtice usan sus renderizadores propios. El vórtice usa raymarching volumétrico 3D con ruido fractal procedural; actualmente no consume la imagen guía como textura ni inicia un preset Photon secundario.
 
 ```text
 /vfx enable music_horizon_bars
@@ -71,7 +71,7 @@ Para limpiar los efectos locales antes de seguir probando:
 
 ## Qué verificar
 
-- Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` deben verse una sola vez. La aurora clásica, las barras musicales y Starsspeed deben usar sus renderizadores originales; el vórtice combina textura de referencia y partículas Photon.
+- Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` deben verse una sola vez. La aurora clásica, las barras musicales, Starsspeed y el vórtice deben usar sus renderizadores propios; el vórtice es un volumen procedural y no utiliza la textura de referencia generada.
 - Las bandas de la aurora y las grietas del portal deben conservar un movimiento continuo y no saltar a una posición distinta del efecto principal.
 - Las ondas de escaneo, aurora del suelo y trampolín deben seguir la superficie del terreno mediante su capa especializada. El trampolín también debe lanzar a los jugadores cuando el frente los alcanza.
 - Los discos de acreción de los agujeros negros deben quedar alineados con sus respectivos horizontes; estas capas se dibujan con los renderizadores propios del mod.
