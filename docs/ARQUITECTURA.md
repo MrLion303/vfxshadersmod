@@ -40,4 +40,4 @@ Los comandos escritos en el cliente pueden controlar los efectos locales. `VfxSe
 
 ## Estado y limitaciones
 
-La compilación valida Java y recursos, pero no sustituye la prueba dentro del cliente. El resultado visual del shader puede variar por drivers y configuración gráfica. La lente es de pantalla, no modifica bloques ni simula de forma física el espacio-tiempo. El comando de eventos visuales requiere el mod en servidor y clientes para que todos vean el mismo VFX.
+La compilación valida Java y recursos, pero no sustituye la prueba dentro del cliente. El resultado visual del shader puede variar por drivers y configuración gráfica. El pase de lente de pantalla está implementado, pero no se invoca actualmente; el render activo del agujero negro no deforma la escena completa. El comando de eventos visuales requiere el mod en servidor y clientes para que los jugadores conectados en la dimensión reciban el VFX.
