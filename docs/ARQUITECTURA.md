@@ -30,7 +30,7 @@ Los `RenderType` propios se reservan para las capas que requieren una superficie
 
 ## Cielo arcoíris
 
-`rainbow_sky` utiliza una cúpula que cubre el cielo entero hasta el cenit. El color se mantiene uniforme por etapa: azul, rojo, naranja, amarillo, verde, cian, índigo y violeta, con transiciones suaves entre tonos. El pase de pantalla usa la textura de profundidad para teñir el cielo y las nubes mientras conserva los bloques cercanos.
+`rainbow_sky` dibuja una cúpula que cubre el cielo hasta el cenit. El color se mantiene uniforme por etapa: azul, rojo, naranja, amarillo, verde, cian, índigo y violeta, con transiciones suaves entre tonos. La implementación actual no incluye un pase de pantalla para recolorear las nubes; los bloques tampoco se modifican.
 
 ## Comandos y red
 
