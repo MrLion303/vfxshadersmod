@@ -84,7 +84,7 @@ public final class MusicHorizonBarsEffect implements VfxEffect, ClientVfxRendere
         double time = age + partialTick;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType renderType = VfxRenderTypes.colorQuads();
+        RenderType renderType = VfxRenderTypes.colorQuadsOnParticlesTarget();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
