@@ -26,6 +26,9 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
 
     private int color = requestedColor;
     private long age;
+    private Vec3 starOrigin = Vec3.ZERO;
+    private Vec3 starForward = new Vec3(0.0D, 0.0D, -1.0D);
+    private Vec3 starRight = new Vec3(1.0D, 0.0D, 0.0D);
 
     public static void configureColor(int rgb) {
         requestedColor = rgb & 0xFFFFFF;
@@ -44,6 +47,19 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
     public void onStart(EffectContext context) {
         age = 0L;
         color = requestedColor;
+
+        // Fija el campo al lugar y orientación del jugador al activar el efecto.
+        // Después de esto, la cámara puede girar libremente sin arrastrar las estrellas.
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null) {
+            starOrigin = minecraft.player.position();
+            Vec3 look = minecraft.player.getLookAngle();
+            Vec3 horizontalLook = new Vec3(look.x, 0.0D, look.z);
+            if (horizontalLook.lengthSqr() > 1.0E-6D) {
+                starForward = horizontalLook.normalize();
+                starRight = new Vec3(-starForward.z, 0.0D, starForward.x);
+            }
+        }
     }
 
     @Override
@@ -86,10 +102,11 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
         }
         buffers.endBatch(skyType);
 
-        // Eje fijo de mundo: girar la cámara no reorienta el campo de estrellas.
-        Vec3 horizonForward = new Vec3(0.0D, 0.0D, -1.0D);
+        // El campo queda anclado al punto y rumbo guardados al iniciar el efecto.
+        // No se recalculan con la cámara: girar o moverse no reposiciona las estrellas.
+        Vec3 horizonForward = starForward;
         Vec3 worldUp = new Vec3(0.0D, 1.0D, 0.0D);
-        Vec3 orbitRight = new Vec3(1.0D, 0.0D, 0.0D);
+        Vec3 orbitRight = starRight;
 
         RenderType starType = VfxRenderTypes.skyAdditiveQuads();
         VertexConsumer stars = buffers.getBuffer(starType);
@@ -105,10 +122,10 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
             double tailAngle = angle - trailAngle;
 
             Vec3 radial = worldUp.scale(Math.cos(angle)).add(orbitRight.scale(Math.sin(angle)));
-            Vec3 tail = orbitPoint(polar, tailAngle, SKY_RADIUS * 0.992D,
-                    horizonForward, worldUp, orbitRight).subtract(cameraPosition);
-            Vec3 head = orbitPoint(polar, angle, SKY_RADIUS * 0.992D,
-                    horizonForward, worldUp, orbitRight).subtract(cameraPosition);
+            Vec3 tail = starOrigin.add(orbitPoint(polar, tailAngle, SKY_RADIUS * 0.992D,
+                    horizonForward, worldUp, orbitRight)).subtract(cameraPosition);
+            Vec3 head = starOrigin.add(orbitPoint(polar, angle, SKY_RADIUS * 0.992D,
+                    horizonForward, worldUp, orbitRight)).subtract(cameraPosition);
             Vec3 across = horizonForward.scale(-Math.sin(polar))
                     .add(radial.scale(Math.cos(polar))).normalize()
                     .scale(0.46D + seed * 0.88D);
