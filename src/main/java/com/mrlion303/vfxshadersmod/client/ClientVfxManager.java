@@ -167,6 +167,7 @@ public final class ClientVfxManager {
         }
         ACTIVE.clear();
         ClientWorldVfxInstances.clear();
+        PhotonEffectBridge.clearAllRuntimes();
         BlackHoleLensingPass.releaseTarget();
         TrampolineWaveDistortionPass.releaseTarget();
     }
