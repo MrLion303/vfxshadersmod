@@ -30,6 +30,7 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
     private static final double RADIUS = 42.0D;
     private static final double BASE_OFFSET = 0.12D;
     private static final float[] SOUND_ENERGY = new float[BAR_COUNT];
+    private static volatile boolean active;
     private long age;
     private static volatile Vec3 requestedActivationOrigin;
     private Vec3 origin = Vec3.ZERO;
@@ -43,6 +44,10 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
     @Override
     public void onStart(EffectContext context) {
         age = 0L;
+        synchronized (MusicSyncBarsEffect.class) {
+            java.util.Arrays.fill(SOUND_ENERGY, 0.0F);
+            active = true;
+        }
         Vec3 configured = requestedActivationOrigin;
         requestedActivationOrigin = null;
         if (configured != null) {
@@ -68,7 +73,7 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
      * la intensidad inicial del impulso.
      */
     public static synchronized void onLocalSound(SoundInstance sound) {
-        if (sound == null) {
+        if (!active || sound == null) {
             return;
         }
         float volume = Math.max(0.0F, Math.min(1.0F, sound.getVolume()));
@@ -116,6 +121,7 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
     @Override
     public void onStop(EffectContext context) {
         synchronized (MusicSyncBarsEffect.class) {
+            active = false;
             java.util.Arrays.fill(SOUND_ENERGY, 0.0F);
         }
     }
