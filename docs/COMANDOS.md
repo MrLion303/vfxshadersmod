@@ -11,7 +11,7 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los b
 | `/vfx disable <efecto>` | Desactiva un efecto |
 | `/vfx toggle <efecto>` | Alterna su estado |
 | `/vfx status <efecto>` | Muestra el estado de la última orden del servidor |
-| `/vfx disable all` | Limpia los efectos activos y las instancias colocadas |
+| `/vfx disable all` | Limpia los efectos globales del catálogo y las instancias colocadas |
 | `/vfx enable blackhole <tamaño> <x> <y> <z>` | Coloca un agujero negro en coordenadas del mundo |
 | `/vfx disable blackhole` | Elimina todos los agujeros negros colocados |
 | `/vfx enable blackhole_sky` | Activa el agujero negro celeste gigante |
@@ -22,6 +22,8 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los b
 | `/vfx disable rainbow_aurora_photon` | Desactiva esa variante |
 
 El tamaño del agujero negro del mundo es el diámetro de su horizonte en bloques (de 1 a 100). Las coordenadas aceptan números absolutos o relativos con `~`.
+
+`/vfx disable all` no equivale a apagar absolutamente todos los sistemas del mod: no desactiva efectos ligados a jugadores, cámaras, movimiento ni los efectos de evento gestionados por `/vfxevento`.
 
 ## Agujero negro celeste
 
