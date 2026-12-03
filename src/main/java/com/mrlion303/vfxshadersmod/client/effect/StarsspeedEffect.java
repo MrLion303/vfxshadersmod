@@ -60,6 +60,7 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
 
         Minecraft minecraft = Minecraft.getInstance();
         PoseStack.Pose pose = event.getPoseStack().last();
+        Vec3 cameraPosition = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         RenderType skyType = VfxRenderTypes.skyQuads();
         VertexConsumer sky = buffers.getBuffer(skyType);
@@ -76,8 +77,10 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
                 double a = Math.PI * 2.0D * segment / SEGMENTS;
                 double b = Math.PI * 2.0D * (segment + 1) / SEGMENTS;
                 emitGradientQuad(sky, pose,
-                        point(a, latA, SKY_RADIUS), point(b, latA, SKY_RADIUS),
-                        point(b, latB, SKY_RADIUS), point(a, latB, SKY_RADIUS),
+                        point(a, latA, SKY_RADIUS).subtract(cameraPosition),
+                        point(b, latA, SKY_RADIUS).subtract(cameraPosition),
+                        point(b, latB, SKY_RADIUS).subtract(cameraPosition),
+                        point(a, latB, SKY_RADIUS).subtract(cameraPosition),
                         skyColorAtLatitude(latA), skyColorAtLatitude(latB));
             }
         }
@@ -103,9 +106,9 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
 
             Vec3 radial = worldUp.scale(Math.cos(angle)).add(orbitRight.scale(Math.sin(angle)));
             Vec3 tail = orbitPoint(polar, tailAngle, SKY_RADIUS * 0.992D,
-                    horizonForward, worldUp, orbitRight);
+                    horizonForward, worldUp, orbitRight).subtract(cameraPosition);
             Vec3 head = orbitPoint(polar, angle, SKY_RADIUS * 0.992D,
-                    horizonForward, worldUp, orbitRight);
+                    horizonForward, worldUp, orbitRight).subtract(cameraPosition);
             Vec3 across = horizonForward.scale(-Math.sin(polar))
                     .add(radial.scale(Math.cos(polar))).normalize()
                     .scale(0.46D + seed * 0.88D);
@@ -196,14 +199,6 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
                 .color(red, green, blue, alpha).endVertex();
     }
 
-    private static Vec3 rotateAroundY(Vec3 point, double angle) {
-        double cosine = Math.cos(angle);
-        double sine = Math.sin(angle);
-        return new Vec3(point.x * cosine - point.z * sine,
-                point.y,
-                point.x * sine + point.z * cosine);
-    }
-
     private static void emitQuad(
             VertexConsumer consumer, PoseStack.Pose pose,
             Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, int rgb, float alpha
@@ -215,13 +210,6 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
 
     private static double fract(double value) {
         return value - Math.floor(value);
-    }
-
-    private static int scaleColor(int rgb, float factor) {
-        int red = Math.max(0, Math.min(255, Math.round(((rgb >> 16) & 255) * factor)));
-        int green = Math.max(0, Math.min(255, Math.round(((rgb >> 8) & 255) * factor)));
-        int blue = Math.max(0, Math.min(255, Math.round((rgb & 255) * factor)));
-        return (red << 16) | (green << 8) | blue;
     }
 
     private static int brighten(int rgb, float amount) {
