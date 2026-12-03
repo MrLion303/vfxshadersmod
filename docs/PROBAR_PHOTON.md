@@ -63,6 +63,14 @@ Estos combinan los renderizadores y shaders propios con Photon solo cuando el ef
 
 Los comandos `/vfxonce` y la colocación del agujero negro requieren permisos de operador cuando se ejecutan del lado del servidor. El tamaño del agujero negro es su diámetro en bloques. Si un comando con `~` no acepta coordenadas relativas en tu contexto, sustituye `~ ~ ~` por tres coordenadas numéricas.
 
+Prueba también los efectos de evento, que ahora usan emisores Photon y se sincronizan desde el servidor:
+
+```text
+/vfxevento anomalia ~ ~ ~
+/vfxevento-disable anomalia
+/vfxevento humo ~ ~ ~
+```
+
 Para limpiar los efectos locales antes de seguir probando:
 
 ```text

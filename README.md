@@ -24,10 +24,10 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfxonce scan <x> <y> <z> <color>`: lanza una única onda de escaneo que se adapta al relieve.
 - `/vfxonce trampolin <x> <y> <z> [potencia] [radio] [velocidad]`: onda circular sobre el suelo; deforma visualmente la superficie y lanza a los jugadores cuando los alcanza.
 - `/vfxonce punto_cero <x> <y> <z>`: descarga cósmica gigantesca con ondas expansivas en tres planos, un halo circular celeste translúcido y filamentos eléctricos radiales que se desvanecen gradualmente. Es puramente visual.
-- `/vfxonce mini_punto_cero <x> <y> <z>`: versión compacta de Punto Cero, con los mismos emisores y una extensión total de 5 × 5 bloques. Es puramente visual.
-- `/vfxevento anomalia <x> <y> <z>`: levanta una anomalía celeste de 8 bloques de altura que permanece activa hasta desactivarla.
+- `/vfxonce mini_punto_cero <x> <y> <z>`: versión compacta de Punto Cero con un radio de expansión 20 veces menor que el de la versión mini anterior. También reduce la velocidad y el volumen de sus emisores. Es puramente visual.
+- `/vfxevento anomalia <x> <y> <z>`: levanta una anomalía energética de 8 bloques, construida con capas Photon cian y azules y acentos rosas y morados. Permanece activa hasta desactivarla.
 - `/vfxevento-disable anomalia`: desvanece todas las anomalías de la dimensión.
-- `/vfxevento humo <x> <y> <z>`: lanza un tsunami circular de humo de 15 bloques de alto y 200 bloques de radio, siguiendo superficies naturales del terreno.
+- `/vfxevento humo <x> <y> <z>`: lanza con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura indicada.
 - `/vfxonce confeti_celeste <x> <y> <z>`: dispara una copia del cañón de confeti original, con partículas en distintos tonos celestes y la misma gravedad y rebote.
 
 Los comandos VFX están disponibles en el cliente y en el servidor. Desde bloques de comandos, el servidor envía las órdenes visuales a los clientes conectados en la misma dimensión. Los VFX de evento también se sincronizan mediante paquetes de servidor y se dibujan localmente en cada cliente. Instala el mod tanto en el servidor como en los clientes. Los comandos de servidor requieren permiso de operador de nivel 2. Los comandos de movimiento modifican únicamente a los jugadores seleccionados y se limpian al desconectarse.
@@ -72,9 +72,9 @@ El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el
 - **scan:** onda Photon con radio animado por curva, complementada por un aro propio que sigue la superficie de los bloques cargados.
 - **trampolin:** reconstruye la superficie visible desde el búfer de profundidad y desplaza las texturas y los bordes de los bloques según una cresta radial, sin modificar permanentemente el mapa.
 - **punto_cero:** explosión cósmica de un solo uso construida con emisores Photon: núcleo blanco-cian, envolvente esférica, tres ondas radiales ortogonales, rayos con estelas largas y bloom. La variante grande añade una onda de choque de polvo cálido y fragmentos. No rompe bloques ni aplica daño o impulso.
-- **mini_punto_cero (Mini Punto Cero):** reutiliza la base de emisores de Punto Cero, reducida a una extensión aproximada de 5 × 5 bloques. Conserva su diseño compacto y no incorpora la onda de destrucción ni los fragmentos exclusivos de la variante grande.
-- **Anomalía:** filamento de energía celeste que emerge lentamente del suelo, alcanza 8 bloques y se mantiene animado hasta la orden de desactivación. Su retirada también está animada.
-- **Tsunami de Humo:** frente circular de humo de 200 bloques de radio y 15 bloques de altura. Muestrea el terreno natural cargado y evita tomar árboles, hojas o estructuras como superficie; el número de partículas está limitado por un muestreo angular fijo.
+- **mini_punto_cero (Mini Punto Cero):** reutiliza la base de emisores de Punto Cero con el radio de expansión reducido otras 20 veces frente a su escala mini anterior. También ajusta la velocidad, la cantidad y el tamaño de sus emisores; no incorpora la onda de destrucción ni los fragmentos exclusivos de la variante grande.
+- **Anomalía:** columna energética de 8 bloques renderizada íntegramente con emisores Photon superpuestos. El cuerpo cian/azul tiene capas de energía rosa y morada; el ruido y la rotación orbital la hacen ondular como una llama. Al desactivarla, Photon detiene la emisión y deja desvanecer las partículas existentes.
+- **Tsunami de Humo:** frente circular de humo denso creado con emisores Photon superpuestos a distintas alturas. El anillo avanza horizontalmente hasta 200 bloques de radio y construye una pared de nubes de hasta 15 bloques; las turbulencias deforman el humo sin convertirlo en una columna ascendente.
 
 El agujero negro colocado conserva el horizonte 3D y el disco de acreción. La clase del pase de lente gravitacional de pantalla permanece en el proyecto, pero su llamada está desactivada; actualmente no hay deformación de pantalla. El efecto no simula relatividad general ni altera bloques o colisiones; el aspecto final debe comprobarse dentro de Minecraft.
 
