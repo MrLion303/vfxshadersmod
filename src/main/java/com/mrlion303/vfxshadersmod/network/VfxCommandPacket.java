@@ -35,6 +35,9 @@ public record VfxCommandPacket(
     public static final String CAMERA_CONTROL = "camera_control";
     public static final String PLAYER_ANIMATION = "player_animation";
     public static final String PLAYER_VFX = "player_vfx";
+    public static final String EVENT_ANOMALY_START = "event_anomaly_start";
+    public static final String EVENT_ANOMALY_STOP = "event_anomaly_stop";
+    public static final String EVENT_SMOKE_WAVE = "event_smoke_wave";
 
     public VfxCommandPacket(
             String operation,

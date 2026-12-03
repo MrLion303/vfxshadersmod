@@ -328,6 +328,13 @@ public final class PhotonEffectBridge {
         // Onda circular celeste y translúcida que acompaña la expansión principal.
         addPointZeroTranslucentWave(fx, spatialScale);
 
+        // La versión grande añade una segunda lectura de destrucción: polvo, fragmentos
+        // y una onda de choque terrosa. Mini Punto Cero conserva exactamente su diseño.
+        if (spatialScale >= 0.99F) {
+            addPointZeroDestructionWave(fx);
+            addPointZeroDebrisBurst(fx);
+        }
+
         // Los rayos ahora recorren prácticamente el mismo radio que las ondas exteriores.
         // Tres capas con velocidades, densidades y tonos distintos producen una descarga
         // mucho más grande, con filamentos cian, hielo y azul eléctrico.

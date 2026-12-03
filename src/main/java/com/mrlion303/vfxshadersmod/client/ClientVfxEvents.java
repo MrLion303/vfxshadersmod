@@ -59,6 +59,7 @@ public final class ClientVfxEvents {
         } else {
             ClientVfxCameraController.tick(minecraft.player);
             ClientVfxManager.tick(minecraft.level);
+            ClientVfxEventEffects.tick(minecraft.level);
             ClientPlayerVfxRenderer.tick(minecraft.level);
             PhotonEffectBridge.tickOneShots();
         }
@@ -86,6 +87,7 @@ public final class ClientVfxEvents {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientVfxEventEffects.clear();
         ClientPlayerVfxRenderer.clear();
         ClientVfxCameraController.reset();
         PhotonEffectBridge.clearOneShots();

@@ -107,7 +107,7 @@ Los efectos aparecen en los clientes de la misma dimensión que los jugadores se
 - `/vfx enable falling_stars` y `/vfx disable falling_stars`: lluvia de estrellas arcoíris diagonales.
 - `/vfx enable sky_portal` y `/vfx disable sky_portal`: portal cinematográfico en el cielo.
 
-## Efectos de un solo uso
+## Efectos de evento globales\n\nEstos comandos funcionan en el servidor y se pueden ejecutar desde bloques de comandos. Cada orden se envía a los clientes conectados en la misma dimensión.\n\n- `/vfxevento anomalia <x> <y> <z>`: crea una anomalía celeste que emerge lentamente desde el bloque indicado, alcanza 8 bloques de altura y permanece activa.\n- `/vfxevento-disable anomalia`: inicia el desvanecimiento de todas las anomalías activas de esa dimensión.\n- `/vfxevento humo <x> <y> <z>`: inicia un tsunami circular de humo de 15 bloques de altura y 200 bloques de radio. Avanza desde el punto indicado y sigue superficies naturales detectables en los chunks cargados, ignorando árboles y estructuras. Es de una sola ejecución y termina al alcanzar su radio.\n\nEjemplos:\n\n```text\n/vfxevento anomalia 100 64 -20\n/vfxevento-disable anomalia\n/vfxevento humo 100 64 -20\n```\n\n## Efectos de un solo uso
 
 `/vfxonce scan <x> <y> <z> <color>` inicia un aro de escaneo desde las coordenadas indicadas. El aro se adapta al relieve del terreno cargado y termina solo; no hace falta ejecutar otro comando para detenerlo.
 

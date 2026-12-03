@@ -54,6 +54,9 @@ public final class ClientVfxNetworkHandler {
             case VfxCommandPacket.TRAMPOLIN_ONCE -> startTrampolineWave(packet);
             case VfxCommandPacket.PHOTON_ONCE ->
                     PhotonEffectBridge.playOneShot(packet.effect(), minecraft.level, packet.position());
+            case VfxCommandPacket.EVENT_ANOMALY_START -> ClientVfxEventEffects.startAnomaly(packet.position());
+            case VfxCommandPacket.EVENT_ANOMALY_STOP -> ClientVfxEventEffects.fadeAllAnomalies();
+            case VfxCommandPacket.EVENT_SMOKE_WAVE -> ClientVfxEventEffects.startSmokeWave(packet.position());
             case VfxCommandPacket.CAMERA_CONTROL -> applyCameraCommand(packet);
             default -> {
                 // Ignora operaciones desconocidas para permitir añadir mensajes en futuras versiones.
