@@ -96,8 +96,9 @@ public final class RainbowSkyEffect implements VfxEffect, ClientVfxRenderer {
         }
 
         int rgb = currentColorRgb;
+        Vec3 cameraPosition = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType renderType = VfxRenderTypes.colorQuads();
+        RenderType renderType = VfxRenderTypes.skyQuads();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
@@ -115,10 +116,10 @@ public final class RainbowSkyEffect implements VfxEffect, ClientVfxRenderer {
                 double angleA = Math.PI * 2.0D * i / SEGMENTS;
                 double angleB = Math.PI * 2.0D * (i + 1) / SEGMENTS;
 
-                var a = domePoint(angleA, latitudeA);
-                var b = domePoint(angleB, latitudeA);
-                var c = domePoint(angleB, latitudeB);
-                var d = domePoint(angleA, latitudeB);
+                var a = domePoint(angleA, latitudeA).subtract(cameraPosition);
+                var b = domePoint(angleB, latitudeA).subtract(cameraPosition);
+                var c = domePoint(angleB, latitudeB).subtract(cameraPosition);
+                var d = domePoint(angleA, latitudeB).subtract(cameraPosition);
 
                 VfxGeometry.quad(vertices, pose,
                         a.x, a.y, a.z, b.x, b.y, b.z,
