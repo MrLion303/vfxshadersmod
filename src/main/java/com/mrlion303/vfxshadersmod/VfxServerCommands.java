@@ -108,7 +108,7 @@ public final class VfxServerCommands {
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable blackhole_sky — activa el agujero celeste fijo a 50 grados sobre el horizonte"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx disable <efecto> — desactiva el efecto"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx disable blackhole — elimina los agujeros negros colocados"), false);
-        context.getSource().sendSuccess(() -> Component.literal("/vfx disable all — limpia todos los VFX"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfx disable all — limpia los efectos globales y las instancias colocadas"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable starsspeed <color> — cielo teñido con estrellas rápidas"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable ground_aurora <x> <y> <z> <color> — ondas sobre el terreno"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxonce scan <x> <y> <z> <color> — escaneo de un solo uso"), false);
@@ -214,7 +214,7 @@ public final class VfxServerCommands {
         VfxForceFieldSystem.clearBlackHoles(context.getSource().getLevel());
         send(context.getSource().getLevel(), VfxCommandPacket.DISABLE_ALL, "", 0.0F, Vec3.ZERO);
         active(context.getSource().getLevel()).clear();
-        context.getSource().sendSuccess(() -> Component.literal("Se limpiaron todos los VFX de los clientes de esta dimensión."), true);
+        context.getSource().sendSuccess(() -> Component.literal("Se limpiaron los efectos globales y las instancias colocadas de los clientes de esta dimensión."), true);
         return 1;
     }
 
