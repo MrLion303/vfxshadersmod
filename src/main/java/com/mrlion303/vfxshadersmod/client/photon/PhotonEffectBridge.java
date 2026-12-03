@@ -101,7 +101,7 @@ public final class PhotonEffectBridge {
         return switch (effectPath) {
             case "blackhole" -> Handle.empty();
             case "demo_orbit" -> play(level, anchor, Preset.ORBIT, 0, 1.0F);
-            case "music_horizon_bars" -> Handle.empty();
+            case "music_horizon_bars", "music_sync_bars" -> Handle.empty();
             case "rainbow_aurora" -> Handle.empty();
             case "rainbow_aurora_photon" -> play(level, anchor, Preset.RAINBOW_AURORA, 0, 1.0F);
             // El tinte integral del cielo requiere el shader propio; Photon no simula una cúpula de color.
@@ -117,7 +117,7 @@ public final class PhotonEffectBridge {
             case "trampolin" -> play(level, anchor, Preset.TRAMPOLINE, 0xFF58DFFF, (float) (TrampolineWaveEffect.configuredRadius() / 14.0D));
             // El portal propio ya contiene el panorama y las grietas geométricas.
             case "sky_portal" -> Handle.empty();
-            default -> play(level, anchor, Preset.ORBIT, 0, 1.0F);
+            default -> Handle.empty();
         };
     }
 
@@ -184,7 +184,7 @@ public final class PhotonEffectBridge {
 
     private static boolean followsPlayer(String effectPath) {
         return switch (effectPath) {
-            case "demo_orbit",
+            case "demo_orbit", "rainbow_aurora_photon",
                     "blackhole_sky", "cloud_vortex", "falling_stars", "sky_portal" -> true;
             default -> false;
         };
