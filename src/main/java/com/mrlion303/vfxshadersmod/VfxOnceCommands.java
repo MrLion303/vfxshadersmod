@@ -70,7 +70,10 @@ public final class VfxOnceCommands {
                                 .executes(context -> photonBurst(context, "llamas"))))
                 .then(Commands.literal("punto_cero")
                         .then(Commands.argument("posicion", Vec3Argument.vec3())
-                                .executes(context -> photonBurst(context, "punto_cero")))));
+                                .executes(context -> photonBurst(context, "punto_cero"))))
+                .then(Commands.literal("mini_punto_cero")
+                        .then(Commands.argument("posicion", Vec3Argument.vec3())
+                                .executes(context -> photonBurst(context, "mini_punto_cero")))));
     }
 
     private static int photonBurst(CommandContext<CommandSourceStack> context, String effect) {
@@ -83,6 +86,7 @@ public final class VfxOnceCommands {
             case "confeti_celeste" -> "Confeti celeste";
             case "llamas" -> "Llamarada de chispas";
             case "punto_cero" -> "Punto Cero";
+            case "mini_punto_cero" -> "Mini Punto Cero";
             default -> "Efecto Photon";
         };
         context.getSource().sendSuccess(() -> Component.literal(
