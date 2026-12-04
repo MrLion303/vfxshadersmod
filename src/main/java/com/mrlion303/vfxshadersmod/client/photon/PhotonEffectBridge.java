@@ -71,7 +71,6 @@ public final class PhotonEffectBridge {
         FLAMES,
         POINT_ZERO,
         MINI_POINT_ZERO,
-        ANOMALY,
         SMOKE_WAVE
     }
 
@@ -296,7 +295,7 @@ public final class PhotonEffectBridge {
             case FLAMES -> addFlameBurst(fx);
             case POINT_ZERO -> addPointZeroBurst(fx, 1.0F);
             case MINI_POINT_ZERO -> addPointZeroBurst(fx, (2.5F / 194.0F) / 2.0F);
-            case ANOMALY -> addAnomalyColumn(fx);
+
             case SMOKE_WAVE -> addSmokeWave(fx);
             case BLACK_HOLE_SKY -> {
                 // En el cielo, el disco se orienta hacia el observador y coincide con la escala del shader.
@@ -362,96 +361,6 @@ public final class PhotonEffectBridge {
      * por trayectorias curvas. Las esferas suaves, el ruido y las estelas evitan la
      * silueta cúbica del modelo anterior y producen un movimiento parecido al fuego.
      */
-    private static void addAnomalyColumn(FX fx) {
-        addAnomalyBranchLayer(fx, "Photon Anomaly Cyan Root",
-                -0.28F, -1.55F, 0.04F, 0.62F, 4.15F, -0.35F,
-                0.22F, 0xFF8CEBFF, 0, 142, 2.6F, 0.055F);
-        addAnomalyBranchLayer(fx, "Photon Anomaly Blue Core",
-                -0.12F, -1.40F, 0.18F, 0.36F, 3.75F, -0.08F,
-                0.17F, 0xFF4CCEFF, 8, 136, 2.2F, 0.045F);
-        addAnomalyBranchLayer(fx, "Photon Anomaly Violet Tendril",
-                0.02F, -0.95F, -0.16F, -1.05F, 3.05F, 0.82F,
-                0.15F, 0xFFB77BFF, 15, 126, 1.7F, 0.075F);
-        addAnomalyBranchLayer(fx, "Photon Anomaly Pink Split",
-                0.16F, 0.10F, 0.12F, 1.18F, 2.72F, -0.68F,
-                0.13F, 0xFFF47BC7, 27, 120, 1.4F, 0.065F);
-    }
-
-    private static void addAnomalyBranchLayer(
-            FX fx, String name,
-            float startX, float startY, float startZ,
-            float endX, float endY, float endZ,
-            float radius, int color, int delay, int lifetime,
-            float emissionRate, float turbulence
-    ) {
-        int duration = 108;
-        ParticleEmitter emitter = new ParticleEmitter();
-        emitter.setName(name);
-        emitter.setDelay(delay);
-
-        ParticleConfig config = emitter.config;
-        config.setDuration(duration);
-        config.setLooping(true);
-        config.setStartLifetime(NumberFunction.constant(lifetime));
-        config.setStartSpeed(NumberFunction.constant(0.0F));
-        config.setStartSize(new NumberFunction3(0.18F, 0.23F, 0.18F));
-        config.setStartColor(NumberFunction.color(color));
-        config.setMaxParticles(120);
-        config.emission.setEmissionRate(NumberFunction.constant(emissionRate));
-
-        Sphere shape = new Sphere();
-        shape.setRadius(1.0F);
-        shape.setRadiusThickness(0.72F);
-        config.shape.setShape(shape);
-
-        // La raíz empieza enterrada. Cada curva avanza a una velocidad distinta,
-        // arqueando el recorrido en lugar de formar una columna vertical recta.
-        Curve xPath = new Curve(0.0F, duration, startX, endX,
-                0.8F, "duration", name + " curved x");
-        xPath.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
-                0.12F, 0.02F, 0.78F, 0.96F));
-        Curve yPath = new Curve(0.0F, duration, startY, endY,
-                0.8F, "duration", name + " rise from ground");
-        yPath.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
-                0.22F, 0.02F, 0.82F, 0.98F));
-        Curve zPath = new Curve(0.0F, duration, startZ, endZ,
-                0.8F, "duration", name + " curved z");
-        zPath.setCurves(new ECBCurves(0.0F, 0.0F, 1.0F, 1.0F,
-                0.08F, 0.12F, 0.92F, 0.88F));
-        config.shape.setPosition(new NumberFunction3(xPath, yPath, zPath));
-        config.shape.setScale(new NumberFunction3(radius, radius * 1.25F, radius));
-
-        config.renderer.setRenderMode(RendererSetting.Particle.Mode.Billboard);
-        config.material.setMaterial(new TextureMaterial(new ResourceLocation(
-                "vfxshadersmod", "textures/effects/anomaly_glow.png")));
-
-        // El ruido y la corriente vertical ondulan los filamentos como fuego.
-        config.noise.setEnable(true);
-        config.noise.setFrequency(0.34F);
-        config.noise.setPosition(new NumberFunction3(
-                turbulence, turbulence * 1.25F, turbulence));
-        config.noise.setRotation(NumberFunction.constant(3.0F));
-        config.noise.setSize(NumberFunction.constant(turbulence * 0.62F));
-        config.velocityOverLifetime.setEnable(true);
-        config.velocityOverLifetime.setLinear(new NumberFunction3(0.018F, 0.065F, -0.012F));
-
-        config.trails.setEnable(true);
-        config.trails.setRatio(0.76F);
-        config.trails.setLifetime(NumberFunction.constant(0.48F));
-        config.trails.setInheritParticleColor(true);
-        config.trails.setSizeAffectsWidth(false);
-        config.trails.config.setTime(16);
-        config.trails.config.setMinVertexDistance(0.025F);
-        config.trails.config.setWidthOverTrail(NumberFunction.constant(0.065F));
-        config.trails.config.setColorOverTrail(NumberFunction.color(color));
-
-        enableParticleFadeOut(config);
-        config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(color);
-        config.physics.setEnable(false);
-        fx.getMainFX().objects().add(emitter);
-    }
-
     /**
      * Tsunami de humo: Photon emite una pared circular horizontal, no una columna.
      * La textura translúcida y las tres alturas crean una masa con cresta irregular.

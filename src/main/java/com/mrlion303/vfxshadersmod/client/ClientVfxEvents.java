@@ -80,6 +80,7 @@ public final class ClientVfxEvents {
     @SubscribeEvent
     public static void onRenderLevel(RenderLevelStageEvent event) {
         ClientVfxManager.render(event);
+        ClientVfxEventEffects.render(event);
         ClientPlayerVfxRenderer.render(event);
         // La lente antigua copiaba la pantalla completa y podía dejar el framebuffer negro.
         // El agujero negro ahora usa una superficie local y no procesa toda la imagen.
