@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Heightmap;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -262,6 +262,10 @@ public final class AnomalyBranchRenderer {
 
     private static float clamp(float value) {
         return Math.max(0.0F, Math.min(1.0F, value));
+    }
+
+    private static double clamp(double value) {
+        return Math.max(0.0D, Math.min(1.0D, value));
     }
 
     private record TubePath(
