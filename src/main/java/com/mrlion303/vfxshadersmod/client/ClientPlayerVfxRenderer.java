@@ -89,7 +89,6 @@ public final class ClientPlayerVfxRenderer {
         var buffers = VfxBufferSource.get();
         var lineType = VfxRenderTypes.additiveLinesOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(lineType);
-        boolean drew = false;
 
         for (Map.Entry<Integer, Set<String>> entry : EFFECTS.entrySet()) {
             if (!entry.getValue().contains("ondas")) continue;
@@ -102,9 +101,8 @@ public final class ClientPlayerVfxRenderer {
                     0.16F, 0.88F, 1.0F);
             drawRing(vertices, pose, center, 0.82D, -0.66D, -0.22D, -phase * 1.17D,
                     0.74F, 0.36F, 1.0F);
-            drew = true;
         }
-        if (drew) buffers.endBatch(lineType);
+        buffers.endBatch(lineType);
     }
 
     private static void drawRing(VertexConsumer vertices, PoseStack.Pose pose, Vec3 center,
