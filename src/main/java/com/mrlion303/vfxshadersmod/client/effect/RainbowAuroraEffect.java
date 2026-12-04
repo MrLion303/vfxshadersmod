@@ -63,7 +63,7 @@ public final class RainbowAuroraEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
 
@@ -76,7 +76,7 @@ public final class RainbowAuroraEffect implements VfxEffect, ClientVfxRenderer {
         double time = age + partialTick;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType renderType = VfxRenderTypes.additiveQuadsOnParticlesTarget();
+        RenderType renderType = VfxRenderTypes.additiveQuads();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 

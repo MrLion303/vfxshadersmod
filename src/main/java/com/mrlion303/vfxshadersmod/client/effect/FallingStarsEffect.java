@@ -45,7 +45,7 @@ public final class FallingStarsEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
 
@@ -64,7 +64,7 @@ public final class FallingStarsEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 billboardUp = new Vec3(cameraUp.x, cameraUp.y, cameraUp.z).normalize();
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
-        RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
+        RenderType type = VfxRenderTypes.additiveQuads();
         VertexConsumer stars = buffers.getBuffer(type);
 
         for (int i = 0; i < STAR_COUNT; i++) {

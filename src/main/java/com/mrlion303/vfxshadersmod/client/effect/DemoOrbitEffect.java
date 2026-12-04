@@ -38,7 +38,7 @@ public final class DemoOrbitEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
 
@@ -56,7 +56,7 @@ public final class DemoOrbitEffect implements VfxEffect, ClientVfxRenderer {
         double phase = (age + partialTick) * 0.045D;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType lineType = VfxRenderTypes.additiveLinesOnParticlesTarget();
+        RenderType lineType = VfxRenderTypes.additiveLines();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(lineType);
 

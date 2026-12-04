@@ -69,7 +69,7 @@ public final class TerrainScanEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL
                 || Minecraft.getInstance().level == null) {
             return;
         }
@@ -78,7 +78,7 @@ public final class TerrainScanEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
-        RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
+        RenderType type = VfxRenderTypes.additiveQuads();
         VertexConsumer vertices = buffers.getBuffer(type);
 
         double time = age + partialTick;
