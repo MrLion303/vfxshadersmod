@@ -364,16 +364,16 @@ public final class PhotonEffectBridge {
     private static void addAnomalyColumn(FX fx) {
         addAnomalyBranchLayer(fx, "Photon Anomaly Cyan Root",
                 -0.28F, -1.55F, 0.04F, 0.62F, 4.15F, -0.35F,
-                0.22F, 0xFF8CEBFF, 0, 90, 3.2F, 0.055F);
+                0.22F, 0xFF8CEBFF, 0, 142, 2.6F, 0.055F);
         addAnomalyBranchLayer(fx, "Photon Anomaly Blue Core",
                 -0.12F, -1.40F, 0.18F, 0.36F, 3.75F, -0.08F,
-                0.17F, 0xFF4CCEFF, 8, 86, 2.7F, 0.045F);
+                0.17F, 0xFF4CCEFF, 8, 136, 2.2F, 0.045F);
         addAnomalyBranchLayer(fx, "Photon Anomaly Violet Tendril",
                 0.02F, -0.95F, -0.16F, -1.05F, 3.05F, 0.82F,
-                0.15F, 0xFFB77BFF, 15, 82, 2.1F, 0.075F);
+                0.15F, 0xFFB77BFF, 15, 126, 1.7F, 0.075F);
         addAnomalyBranchLayer(fx, "Photon Anomaly Pink Split",
                 0.16F, 0.10F, 0.12F, 1.18F, 2.72F, -0.68F,
-                0.13F, 0xFFF47BC7, 27, 78, 1.8F, 0.065F);
+                0.13F, 0xFFF47BC7, 27, 120, 1.4F, 0.065F);
     }
 
     private static void addAnomalyBranchLayer(
@@ -395,7 +395,7 @@ public final class PhotonEffectBridge {
         config.setStartSpeed(NumberFunction.constant(0.0F));
         config.setStartSize(new NumberFunction3(0.18F, 0.23F, 0.18F));
         config.setStartColor(NumberFunction.color(color));
-        config.setMaxParticles(180);
+        config.setMaxParticles(120);
         config.emission.setEmissionRate(NumberFunction.constant(emissionRate));
 
         Sphere shape = new Sphere();
@@ -422,7 +422,7 @@ public final class PhotonEffectBridge {
 
         config.renderer.setRenderMode(RendererSetting.Particle.Mode.Billboard);
         config.material.setMaterial(new TextureMaterial(new ResourceLocation(
-                "vfxshadersmod", "textures/effects/smoke_cloud.png")));
+                "vfxshadersmod", "textures/effects/anomaly_glow.png")));
 
         // El ruido y la corriente vertical ondulan los filamentos como fuego.
         config.noise.setEnable(true);
@@ -435,8 +435,8 @@ public final class PhotonEffectBridge {
         config.velocityOverLifetime.setLinear(new NumberFunction3(0.018F, 0.065F, -0.012F));
 
         config.trails.setEnable(true);
-        config.trails.setRatio(0.88F);
-        config.trails.setLifetime(NumberFunction.constant(0.58F));
+        config.trails.setRatio(0.76F);
+        config.trails.setLifetime(NumberFunction.constant(0.48F));
         config.trails.setInheritParticleColor(true);
         config.trails.setSizeAffectsWidth(false);
         config.trails.config.setTime(16);
@@ -453,7 +453,7 @@ public final class PhotonEffectBridge {
 
     /**
      * Tsunami de humo: Photon emite una pared circular horizontal, no una columna.
-     * La textura translúcida y las cuatro alturas crean una masa densa con cresta irregular.
+     * La textura translúcida y las tres alturas crean una masa con cresta irregular.
      */
     private static void addSmokeWave(FX fx) {
         // Tres capas ligeras conservan el frente de la ola sin llenar el mundo de humo.
