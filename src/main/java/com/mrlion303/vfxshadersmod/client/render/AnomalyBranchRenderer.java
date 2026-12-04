@@ -46,7 +46,7 @@ public final class AnomalyBranchRenderer {
     }
 
     public void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
 
         Vec3 camera = event.getCamera().getPosition();
         if (camera.distanceToSqr(root) > MAX_RENDER_DISTANCE * MAX_RENDER_DISTANCE) return;
@@ -85,7 +85,7 @@ public final class AnomalyBranchRenderer {
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
 
-        RenderType glowType = VfxRenderTypes.additiveQuads();
+        RenderType glowType = VfxRenderTypes.anomalyQuadsOnParticlesTarget();
         VertexConsumer glow = buffers.getBuffer(glowType);
         for (TubePath path : paths) {
             float visible = reveal(path, growth);
@@ -96,7 +96,7 @@ public final class AnomalyBranchRenderer {
         }
         buffers.endBatch(glowType);
 
-        RenderType bodyType = VfxRenderTypes.colorQuads();
+        RenderType bodyType = VfxRenderTypes.colorQuadsOnParticlesTarget();
         VertexConsumer body = buffers.getBuffer(bodyType);
         for (TubePath path : paths) {
             float visible = reveal(path, growth);
@@ -107,7 +107,7 @@ public final class AnomalyBranchRenderer {
         }
         buffers.endBatch(bodyType);
 
-        RenderType coreType = VfxRenderTypes.additiveQuads();
+        RenderType coreType = VfxRenderTypes.anomalyQuadsOnParticlesTarget();
         VertexConsumer core = buffers.getBuffer(coreType);
         for (TubePath path : paths) {
             float visible = reveal(path, growth);

@@ -130,7 +130,7 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;
         }
 
@@ -144,7 +144,7 @@ public final class MusicSyncBarsEffect implements VfxEffect, ClientVfxRenderer {
         double time = age + partialTick;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        RenderType renderType = VfxRenderTypes.colorQuads();
+        RenderType renderType = VfxRenderTypes.colorQuadsOnParticlesTarget();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 

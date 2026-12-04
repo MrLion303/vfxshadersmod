@@ -79,7 +79,7 @@ public final class GroundAuroraEffect implements VfxEffect, ClientVfxRenderer {
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES
                 || Minecraft.getInstance().level == null) {
             return;
         }
@@ -91,7 +91,7 @@ public final class GroundAuroraEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
-        RenderType type = VfxRenderTypes.additiveQuads();
+        RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(type);
         double time = age + partialTick;
 

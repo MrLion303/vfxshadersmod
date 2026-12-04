@@ -110,7 +110,7 @@ public final class TrampolineWaveEffect implements VfxEffect, ClientVfxRenderer 
 
     @Override
     public void render(RenderLevelStageEvent event, float partialTick) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -135,7 +135,7 @@ public final class TrampolineWaveEffect implements VfxEffect, ClientVfxRenderer 
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
-        RenderType type = VfxRenderTypes.additiveQuads();
+        RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(type);
         int cells = (int) Math.ceil(radius / GRID_STEP);
 

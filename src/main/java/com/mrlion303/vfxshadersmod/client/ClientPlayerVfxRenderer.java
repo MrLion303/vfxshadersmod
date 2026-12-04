@@ -79,7 +79,7 @@ public final class ClientPlayerVfxRenderer {
     }
 
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null || EFFECTS.isEmpty()) return;
@@ -87,7 +87,7 @@ public final class ClientPlayerVfxRenderer {
         PoseStack.Pose pose = event.getPoseStack().last();
         Vec3 camera = event.getCamera().getPosition();
         var buffers = VfxBufferSource.get();
-        var lineType = VfxRenderTypes.additiveLines();
+        var lineType = VfxRenderTypes.additiveLinesOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(lineType);
 
         for (Map.Entry<Integer, Set<String>> entry : EFFECTS.entrySet()) {

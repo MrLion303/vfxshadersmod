@@ -31,7 +31,7 @@ public final class BlackHoleVfxRenderer implements ClientWorldVfxRenderer {
 
     @Override
     public java.util.Set<RenderLevelStageEvent.Stage> renderStages() {
-        return java.util.Set.of(RenderLevelStageEvent.Stage.AFTER_LEVEL);
+        return java.util.Set.of(RenderLevelStageEvent.Stage.AFTER_PARTICLES);
     }
 
     @Override
