@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -100,7 +102,7 @@ public final class RainbowSkyEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 cameraPosition = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
         RenderType renderType = VfxRenderTypes.skyQuads();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
         // Llega hasta PI/2; el último anillo cierra el polo y elimina el círculo vacío de arriba.

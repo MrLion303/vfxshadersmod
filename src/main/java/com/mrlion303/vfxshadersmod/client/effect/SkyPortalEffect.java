@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxRenderTypes;
@@ -96,7 +98,7 @@ public final class SkyPortalEffect implements VfxEffect, ClientVfxRenderer {
         double radiusX = radius;
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType portalType = VfxRenderTypes.portalQuads();
         VertexConsumer portal = buffers.getBuffer(portalType);
 

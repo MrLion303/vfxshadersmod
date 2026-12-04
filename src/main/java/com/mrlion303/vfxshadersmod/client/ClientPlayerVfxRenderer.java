@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.client.render.VfxRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -84,7 +86,7 @@ public final class ClientPlayerVfxRenderer {
 
         PoseStack.Pose pose = event.getPoseStack().last();
         Vec3 camera = event.getCamera().getPosition();
-        var buffers = mc.renderBuffers().bufferSource();
+        var buffers = VfxBufferSource.get();
         var lineType = VfxRenderTypes.additiveLinesOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(lineType);
         boolean drew = false;

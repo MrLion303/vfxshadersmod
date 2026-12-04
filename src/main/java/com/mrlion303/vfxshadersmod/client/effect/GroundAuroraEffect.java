@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -88,7 +90,7 @@ public final class GroundAuroraEffect implements VfxEffect, ClientVfxRenderer {
         if (connectedSurfaceHeights.isEmpty()) return;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(type);
         double time = age + partialTick;

@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.render;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.shader.VfxShaderLibrary;
 import com.mrlion303.vfxshadersmod.core.effect.WorldVfxInstance;
@@ -55,7 +57,7 @@ public final class BlackHoleVfxRenderer implements ClientWorldVfxRenderer {
         Vec3 center = context.toCameraRelative(instance.position());
 
         PoseStack.Pose pose = context.poseStack().last();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
 
         // El disco se dibuja primero sobre una malla plana orientada en el mundo.
         // Así se ve de canto o en perspectiva al cambiar la cámara, no como un sprite.

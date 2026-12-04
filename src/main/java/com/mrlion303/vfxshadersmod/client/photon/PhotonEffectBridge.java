@@ -22,7 +22,6 @@ import com.mrlion303.vfxshadersmod.client.effect.SkyPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
-import com.mrlion303.vfxshadersmod.client.compat.OculusVfxCompatibility;
 import com.mrlion303.vfxshadersmod.client.render.BlackHoleVfxRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -345,7 +344,7 @@ public final class PhotonEffectBridge {
 
     private static void applyPointZeroBloom(ParticleConfig config, int color) {
         config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(OculusVfxCompatibility.adjustPointZeroBloomColor(color));
+        config.renderer.setBloomColor(color);
     }
 
     private static float pointZeroVisualScale(float spatialScale) {

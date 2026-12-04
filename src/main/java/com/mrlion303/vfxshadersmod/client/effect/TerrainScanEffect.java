@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -75,7 +77,7 @@ public final class TerrainScanEffect implements VfxEffect, ClientVfxRenderer {
         Level level = Minecraft.getInstance().level;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(type);
 

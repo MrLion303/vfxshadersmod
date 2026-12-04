@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -75,7 +77,7 @@ public final class RainbowAuroraEffect implements VfxEffect, ClientVfxRenderer {
 
         PoseStack.Pose pose = event.getPoseStack().last();
         RenderType renderType = VfxRenderTypes.additiveQuadsOnParticlesTarget();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
         for (int layer = 0; layer < LAYERS; layer++) {

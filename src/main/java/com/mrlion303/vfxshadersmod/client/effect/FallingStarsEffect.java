@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -61,7 +63,7 @@ public final class FallingStarsEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 billboardRight = new Vec3(-cameraLeft.x, -cameraLeft.y, -cameraLeft.z).normalize();
         Vec3 billboardUp = new Vec3(cameraUp.x, cameraUp.y, cameraUp.z).normalize();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer stars = buffers.getBuffer(type);
 

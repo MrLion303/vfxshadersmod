@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -72,7 +74,7 @@ public final class StarsspeedEffect implements VfxEffect, ClientVfxRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         PoseStack.Pose pose = event.getPoseStack().last();
         Vec3 cameraPosition = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType skyType = VfxRenderTypes.skyQuads();
         VertexConsumer sky = buffers.getBuffer(skyType);
 

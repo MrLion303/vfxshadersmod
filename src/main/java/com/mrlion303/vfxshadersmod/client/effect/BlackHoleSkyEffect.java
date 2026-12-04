@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxRenderTypes;
@@ -106,7 +108,7 @@ public final class BlackHoleSkyEffect implements VfxEffect, ClientVfxRenderer {
         Vec3 p3 = center.subtract(rightOffset).add(upOffset);
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType type = VfxRenderTypes.blackHoleSkyQuads();
         VertexConsumer vertices = buffers.getBuffer(type);
         emit(vertices, pose, p0, 0.0F, 0.0F);

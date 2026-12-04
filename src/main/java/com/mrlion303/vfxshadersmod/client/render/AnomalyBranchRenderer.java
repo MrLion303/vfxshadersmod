@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.render;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -81,7 +83,7 @@ public final class AnomalyBranchRenderer {
         TubePath[] paths = {trunk, left, right, rear, front};
 
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
 
         RenderType glowType = VfxRenderTypes.anomalyQuadsOnParticlesTarget();
         VertexConsumer glow = buffers.getBuffer(glowType);

@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -132,7 +134,7 @@ public final class TrampolineWaveEffect implements VfxEffect, ClientVfxRenderer 
         double amplitude = Math.min(1.8D, 0.45D + Math.sqrt(power) * 0.18D);
         Vec3 camera = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         RenderType type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
         VertexConsumer vertices = buffers.getBuffer(type);
         int cells = (int) Math.ceil(radius / GRID_STEP);

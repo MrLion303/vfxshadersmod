@@ -1,5 +1,7 @@
 package com.mrlion303.vfxshadersmod.client.effect;
 
+import com.mrlion303.vfxshadersmod.client.render.VfxBufferSource;
+
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.VfxGeometry;
@@ -85,7 +87,7 @@ public final class MusicHorizonBarsEffect implements VfxEffect, ClientVfxRendere
 
         PoseStack.Pose pose = event.getPoseStack().last();
         RenderType renderType = VfxRenderTypes.colorQuadsOnParticlesTarget();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = VfxBufferSource.get();
         VertexConsumer vertices = buffers.getBuffer(renderType);
 
         for (int i = 0; i < BAR_COUNT; i++) {
