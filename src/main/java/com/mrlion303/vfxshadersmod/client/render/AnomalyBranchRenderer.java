@@ -83,7 +83,7 @@ public final class AnomalyBranchRenderer {
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 
-        RenderType glowType = VfxRenderTypes.additiveQuadsOnParticlesTarget();
+        RenderType glowType = VfxRenderTypes.anomalyQuadsOnParticlesTarget();
         VertexConsumer glow = buffers.getBuffer(glowType);
         for (TubePath path : paths) {
             float visible = reveal(path, growth);
@@ -105,7 +105,7 @@ public final class AnomalyBranchRenderer {
         }
         buffers.endBatch(bodyType);
 
-        RenderType coreType = VfxRenderTypes.additiveQuadsOnParticlesTarget();
+        RenderType coreType = VfxRenderTypes.anomalyQuadsOnParticlesTarget();
         VertexConsumer core = buffers.getBuffer(coreType);
         for (TubePath path : paths) {
             float visible = reveal(path, growth);

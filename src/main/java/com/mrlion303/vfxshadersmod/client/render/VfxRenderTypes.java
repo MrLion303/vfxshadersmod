@@ -2,6 +2,7 @@ package com.mrlion303.vfxshadersmod.client.render;
 
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.shader.VfxShaderLibrary;
+import com.mrlion303.vfxshadersmod.client.compat.OculusVfxCompatibility;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
@@ -356,6 +357,18 @@ public final class VfxRenderTypes extends RenderType {
 
     public static RenderType additiveQuadsOnParticlesTarget() {
         return Minecraft.useShaderTransparency() ? ADDITIVE_QUADS_PARTICLES : ADDITIVE_QUADS;
+    }
+
+    /**
+     * La anomalía conserva su mezcla aditiva normal sin Oculus. Con Oculus usa
+     * la composición translúcida de las capas de color para evitar el resplandor
+     * añadido por esa ruta de renderizado.
+     */
+    public static RenderType anomalyQuadsOnParticlesTarget() {
+        if (OculusVfxCompatibility.isOculusLoaded()) {
+            return colorQuadsOnParticlesTarget();
+        }
+        return additiveQuadsOnParticlesTarget();
     }
 
     public static RenderType additiveLinesOnParticlesTarget() {

@@ -22,6 +22,7 @@ import com.mrlion303.vfxshadersmod.client.effect.SkyPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
+import com.mrlion303.vfxshadersmod.client.compat.OculusVfxCompatibility;
 import com.mrlion303.vfxshadersmod.client.render.BlackHoleVfxRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -342,6 +343,11 @@ public final class PhotonEffectBridge {
                 60.0F * spatialScale, 14.0F, 64, 5, 0xFF657BFF, 0.055F, 78, spatialScale);
     }
 
+    private static void applyPointZeroBloom(ParticleConfig config, int color) {
+        config.renderer.setBloomEffect(true);
+        config.renderer.setBloomColor(OculusVfxCompatibility.adjustPointZeroBloomColor(color));
+    }
+
     private static float pointZeroVisualScale(float spatialScale) {
         float relativeScale = spatialScale / (2.5F / 194.0F);
         return Math.max(0.20F, Math.min(1.0F, relativeScale));
@@ -483,8 +489,7 @@ public final class PhotonEffectBridge {
             config.trails.config.setMinVertexDistance(0.04F);
             config.trails.config.setWidthOverTrail(NumberFunction.constant(0.045F));
             config.trails.config.setColorOverTrail(NumberFunction.color(colors[i]));
-            config.renderer.setBloomEffect(true);
-            config.renderer.setBloomColor(colors[i]);
+            applyPointZeroBloom(config, colors[i]);
             fx.getMainFX().objects().add(emitter);
         }
     }
@@ -530,8 +535,7 @@ public final class PhotonEffectBridge {
         config.noise.setSize(NumberFunction.constant(0.018F * visualScale));
 
         enableParticleFadeOut(config);
-        config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(0xFF7CEBFF);
+        applyPointZeroBloom(config, 0xFF7CEBFF);
         config.physics.setEnable(false);
         fx.getMainFX().objects().add(emitter);
     }
@@ -594,8 +598,7 @@ public final class PhotonEffectBridge {
         config.trails.config.setColorOverTrail(NumberFunction.color(color));
 
         enableParticleFadeOut(config);
-        config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(color);
+        applyPointZeroBloom(config, color);
         config.physics.setEnable(false);
         fx.getMainFX().objects().add(emitter);
     }
@@ -664,8 +667,7 @@ public final class PhotonEffectBridge {
         config.noise.setSize(NumberFunction.constant(0.012F));
 
         enableParticleFadeOut(config);
-        config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(color);
+        applyPointZeroBloom(config, color);
         config.physics.setEnable(false);
         fx.getMainFX().objects().add(emitter);
     }
@@ -717,8 +719,7 @@ public final class PhotonEffectBridge {
         config.trails.config.setColorOverTrail(NumberFunction.color(color));
 
         enableParticleFadeOut(config);
-        config.renderer.setBloomEffect(true);
-        config.renderer.setBloomColor(color);
+        applyPointZeroBloom(config, color);
         config.physics.setEnable(false);
         fx.getMainFX().objects().add(emitter);
     }
