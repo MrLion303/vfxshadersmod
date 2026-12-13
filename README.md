@@ -85,7 +85,7 @@ Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras los 
 
 ### Cámara fija simulada: grabar y reproducir
 
-Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido.
+Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido y utiliza una cámara desacoplada en tercera persona: el jugador conserva su cuerpo visible desde el punto de vista remoto, igual que con `/vfxcamara fija`.
 
 ```text
 /vfxcamara fija-simulado create <nombre>

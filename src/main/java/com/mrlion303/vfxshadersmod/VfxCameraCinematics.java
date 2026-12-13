@@ -107,13 +107,10 @@ public final class VfxCameraCinematics {
                 durationTicks
         ));
 
-        context.getSource().sendSuccess(
-                () -> Component.literal(String.format(
-                        Locale.ROOT,
-                        "Grabación de '%s' iniciada durante %.2f segundos. Mantén el recorrido de cámara; se guardará automáticamente al terminar.",
-                        name, seconds)),
-                true
-        );
+        player.sendSystemMessage(Component.literal(String.format(
+                Locale.ROOT,
+                "Grabación de '%s' iniciada durante %.2f segundos. Mantén el recorrido de cámara; se guardará automáticamente al terminar.",
+                name, seconds)));
         return 1;
     }
 

@@ -67,7 +67,7 @@ public final class ClientVfxCameraController {
         float pitch = currentPitch(player);
         clearSimulated();
         mode = Mode.SHOULDER;
-        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        activateDetachedCamera(mc, player);
         beginTransition(current, yaw, pitch, seconds);
     }
 
@@ -86,9 +86,9 @@ public final class ClientVfxCameraController {
         fixedYaw = angles.get().yaw();
         fixedPitch = angles.get().pitch();
         mode = Mode.FIXED;
-        // La vista desacoplada necesita tercera persona para renderizar el avatar
-        // del jugador desde la posición remota de la cámara.
-        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        // Igual que la cámara fija, el modo simulado debe dejar visible el avatar
+        // local desde la posición remota de la cámara.
+        activateDetachedCamera(mc, player);
         beginTransition(current, yaw, pitch, seconds);
     }
 
@@ -104,7 +104,9 @@ public final class ClientVfxCameraController {
         simulatedStartPending = true;
         clearTransition();
         mode = Mode.SIMULATED;
-        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        // La cámara se separa de la entidad, pero el jugador sigue siendo el
+        // sujeto renderizado. Así puede verse a sí mismo desde el recorrido grabado.
+        activateDetachedCamera(mc, mc.player);
     }
 
     public static void returnToPlayer(float seconds) {
@@ -133,8 +135,11 @@ public final class ClientVfxCameraController {
         }
         if (mode == Mode.NONE) return;
 
-        mc.options.setCameraType(mode == Mode.SHOULDER || mode == Mode.FIXED || mode == Mode.SIMULATED
-                ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        if (mode == Mode.SHOULDER || mode == Mode.FIXED || mode == Mode.SIMULATED) {
+            activateDetachedCamera(mc, player);
+        } else {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        }
 
         if (transitionTicks > 0) {
             transitionElapsed = Math.min(transitionTicks, transitionElapsed + 1);
@@ -252,6 +257,20 @@ public final class ClientVfxCameraController {
         clearSimulated();
         lastCameraPosition = null;
         hasCameraSample = false;
+    }
+
+    /**
+     * Mantiene la cámara desacoplada en tercera persona y conserva al jugador local
+     * como entidad observada. El renderer vanilla dibuja entonces su cuerpo aunque
+     * el punto de vista esté lejos, por ejemplo por encima y mirando hacia abajo.
+     */
+    private static void activateDetachedCamera(Minecraft mc, LocalPlayer player) {
+        if (mc.getCameraEntity() != player) {
+            mc.setCameraEntity(player);
+        }
+        if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        }
     }
 
     private static Vec3 currentPosition(LocalPlayer player) {
