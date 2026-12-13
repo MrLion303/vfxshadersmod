@@ -13,6 +13,9 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfx enable blackhole_sky`: muestra un agujero negro celeste gigante fijado a 50° sobre el horizonte.
 - `/vfx disable blackhole_sky`: lo desactiva.
 - `/vfxmove empujon <jugadores>`: impulsa a los jugadores seleccionados hacia atrás y hacia arriba.
+- `/vfxcamara hombro [objetivos]`: alterna entre primera persona y una vista de tercera persona desplazada al hombro.
+- `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`: fija la cámara en una posición y orientación del mundo.
+- `/vfxcamara fijadesactivar <tiempo|false> [objetivos]`: devuelve la cámara a la vista normal del jugador.
 - `/vfxmove moonjump enable|disable <jugadores>`: activa o desactiva gravedad lunar por jugador.
 - `/vfxmove waterwalk enable|disable <jugadores>` (también `caminar_agua`): permite caminar por la superficie del agua.
 - `/vfx enable cloud_vortex`: activa un vórtice de nubes rojo-anaranjadas en el cielo.
@@ -52,6 +55,53 @@ Ejemplos de bloque de comandos:
 /vfxmove empujon @a
 ```
 
+## Cámara cinematográfica
+
+Los comandos de cámara se ejecutan en el servidor y envían el control únicamente a los jugadores seleccionados. Cada jugador ve el cambio en su propio cliente; no se transmite la perspectiva de una persona a las pantallas de los demás. El jugador conserva el movimiento y las acciones normales: el sistema modifica la cámara, no la entidad del jugador ni sus coordenadas.
+
+### Vista de hombro
+
+```text
+/vfxcamara hombro [objetivos]
+```
+
+Alterna entre primera persona y una vista de tercera persona situada detrás y a un lado del jugador. La transición dura 1.5 segundos y la posición se ajusta para evitar atravesar bloques. Ejecutar el comando otra vez devuelve al jugador a primera persona. Si se omite `objetivos`, se utiliza al jugador que ejecuta el comando.
+
+### Cámara fija
+
+```text
+/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]
+```
+
+Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras el jugador se mueve. La orientación también queda fijada, por lo que mover el ratón no gira la vista. El jugador se dibuja desde esa perspectiva en tercera persona y puede seguir caminando y realizando acciones.
+
+- Las coordenadas aceptan valores absolutos o relativos con `~`.
+- `tiempo` es la duración de la transición en segundos: admite valores entre `0` y `30`.
+- `0` o `false` aplican el cambio instantáneamente.
+- `dirección` acepta `arriba`, `abajo`, los rumbos cardinales y diagonales, y combinaciones como `"abajo, sur"`.
+- Si se omite `objetivos`, se usa al jugador que ejecuta el comando.
+
+### Volver a la cámara del jugador
+
+```text
+/vfxcamara fijadesactivar <tiempo|false> [objetivos]
+```
+
+Devuelve la cámara a la posición de los ojos del jugador y recupera su orientación actual. Admite una transición de hasta 30 segundos o un cambio instantáneo con `0` o `false`. Si se omite `objetivos`, se usa al jugador que ejecuta el comando.
+
+### Ejemplos
+
+```text
+/vfxcamara hombro @s
+/vfxcamara hombro @a
+/vfxcamara fija 100 75 -20 1.5 "abajo, sur" @a
+/vfxcamara fija ~ ~5 ~ false norte @p
+/vfxcamara fijadesactivar 1.2 @a
+/vfxcamara fijadesactivar false @s
+```
+
+Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. Desde el chat se puede omitir el selector para aplicarlo al propio jugador. Desde un bloque de comandos o la consola se debe indicar un selector de jugadores, por ejemplo `@p` o `@a`. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
+
 El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el azimut -Z y está a 50° de elevación, donde 0° es el horizonte y 90° el cenit. No depende de hacia dónde mire el jugador al activarlo. Las coordenadas del agujero negro del mundo aceptan valores absolutos o relativos con `~`.
 
 ## Efectos incluidos
@@ -73,7 +123,7 @@ El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el
 - **trampolin:** reconstruye la superficie visible desde el búfer de profundidad y desplaza las texturas y los bordes de los bloques según una cresta radial, sin modificar permanentemente el mapa.
 - **punto_cero:** explosión cósmica de un solo uso construida con emisores Photon: núcleo blanco-cian, envolvente esférica, tres ondas radiales ortogonales, rayos con estelas largas y bloom. La variante grande añade una onda de choque de polvo cálido y fragmentos. No rompe bloques ni aplica daño o impulso.
 - **mini_punto_cero (Mini Punto Cero):** reutiliza la base de emisores de Punto Cero con una escala 10 veces mayor que la mini anterior. Mantiene proporcionados radios, velocidad, densidad y tamaño de los emisores; no incorpora la onda de destrucción ni los fragmentos exclusivos de la variante grande.
-- **Anomalía:** cinta energética sólida de 8 bloques modelada y renderizada con el modo 3D de Photon. Su silueta en S tiene cuerpo azul/cian y bordes rosa/morado; el ruido y el movimiento de sus capas hacen que baile como una llama. No usa partículas vanilla ni líneas como cuerpo principal.
+- **Anomalía:** estructura energética 3D de 8 bloques construida con geometría tubular propia del mod. Su silueta ramificada tiene cuerpo azul/cian y acentos rosa/morado; sus ondas y capas animadas hacen que se mueva como una llama. No utiliza Photon como renderer principal ni usa partículas vanilla o líneas como cuerpo principal.
 - **Tsunami de Humo:** pared circular de humo creada exclusivamente con emisores Photon y una textura propia de nubes translúcidas. Cuatro bandas superpuestas forman una cresta irregular de hasta 15 bloques; el frente se expande horizontalmente hasta 200 bloques de radio y la turbulencia no aplica gravedad ni convierte la ola en una columna ascendente.
 
 El agujero negro colocado conserva el horizonte 3D y el disco de acreción. La clase del pase de lente gravitacional de pantalla permanece en el proyecto, pero su llamada está desactivada; actualmente no hay deformación de pantalla. El efecto no simula relatividad general ni altera bloques o colisiones; el aspecto final debe comprobarse dentro de Minecraft.
