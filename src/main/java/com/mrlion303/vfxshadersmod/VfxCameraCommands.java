@@ -1,5 +1,6 @@
 package com.mrlion303.vfxshadersmod;
 
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mrlion303.vfxshadersmod.network.VfxCommandPacket;
@@ -70,7 +71,7 @@ public final class VfxCameraCommands {
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
                                         .then(Commands.argument("segundos",
-                                                        com.mojang.brigadier.arguments.FloatArgumentType.floatArg(
+                                                        FloatArgumentType.floatArg(
                                                                 0.05F, VfxCameraCinematics.MAX_SECONDS))
                                                 .executes(VfxCameraCinematics::record))))
                         .then(Commands.literal("play")
@@ -79,11 +80,22 @@ public final class VfxCameraCommands {
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                         VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
                                                 .executes(ctx -> VfxCameraCinematics.play(
-                                                        ctx, EntityArgument.getEntities(ctx, "objetivos")))))
+                                                        ctx, EntityArgument.getEntities(ctx, "objetivos"), 0.0F))
+                                                .then(Commands.argument("fade_in",
+                                                                FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
+                                                        .executes(ctx -> VfxCameraCinematics.play(
+                                                                ctx,
+                                                                EntityArgument.getEntities(ctx, "objetivos"),
+                                                                FloatArgumentType.getFloat(ctx, "fade_in"))))))
                                 .then(Commands.argument("cinematica", StringArgumentType.word())
                                         .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                                 VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
-                                        .executes(ctx -> VfxCameraCinematics.play(ctx, allPlayers(ctx)))))));
+                                        .executes(ctx -> VfxCameraCinematics.play(ctx, allPlayers(ctx), 0.0F))
+                                        .then(Commands.argument("fade_in",
+                                                        FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
+                                                .executes(ctx -> VfxCameraCinematics.play(
+                                                        ctx, allPlayers(ctx),
+                                                        FloatArgumentType.getFloat(ctx, "fade_in"))))))));
     }
 
     private static Collection<? extends Entity> allPlayers(CommandContext<CommandSourceStack> context) {

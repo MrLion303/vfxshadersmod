@@ -97,9 +97,9 @@ Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la gra
 1. Crea un nombre para la cinemática. Los nombres admiten letras, números, punto, guion y guion bajo, con un máximo de 32 caracteres.
 2. Ejecuta `grabar` como el jugador cuyo recorrido se va a capturar. La duración admite de `0.05` a `300` segundos. Durante ese tiempo, mueve al jugador y gira la vista como quieras que se comporte la cámara.
 3. Al terminar, el mod confirma que la grabación se guardó. Las cinemáticas se almacenan en los datos del mundo y permanecen disponibles después de reiniciar el servidor.
-4. Ejecuta `play` para reproducirla. Sin selector, se envía a todos los jugadores conectados; también admite selectores como `@a`, `@p` o `@e[type=player]`.
+4. Ejecuta `play` para reproducirla. Sin selector, se envía a todos los jugadores conectados; también admite selectores como `@a`, `@p` o `@e[type=player]`. Puedes añadir `fade_in` en segundos después del nombre (de `0` a `30`) para que la cámara salga desde la vista actual del jugador y llegue al primer fotograma antes de iniciar el recorrido.
 
-Al acabar la reproducción, la cámara se queda inmóvil en el último fotograma; mientras se reproduce, los jugadores destinatarios mantienen el movimiento normal de Minecraft y pueden desplazarse dentro del encuadre. No vuelve automáticamente al jugador. `/vfxcamara fijadesactivar <tiempo|false>` detiene la cinemática y devuelve la cámara al jugador; también interrumpe una reproducción que todavía esté en curso. Si se añade un selector a `fijadesactivar`, solo se restaura la cámara de esos jugadores.
+Al acabar la reproducción, la cámara se queda inmóvil en el último fotograma; mientras se reproduce, los jugadores destinatarios mantienen el movimiento normal de Minecraft y pueden desplazarse dentro del encuadre. Al volver desde hombro, el avatar permanece visible hasta los últimos `0.3` segundos de la transición a primera persona. La cinemática no vuelve automáticamente al jugador. `/vfxcamara fijadesactivar <tiempo|false>` detiene la cinemática y devuelve la cámara al jugador; también interrumpe una reproducción que todavía esté en curso. Si se añade un selector a `fijadesactivar`, solo se restaura la cámara de esos jugadores.
 
 ### Volver a la cámara del jugador
 
@@ -119,7 +119,7 @@ Devuelve la cámara a la posición de los ojos del jugador y recupera su orienta
 /vfxcamara fijadesactivar false
 /vfxcamara fija-simulado create recorrido
 /vfxcamara fija-simulado grabar recorrido 10
-/vfxcamara fija-simulado play @a recorrido
+/vfxcamara fija-simulado play @a recorrido 1.5
 /vfxcamara fijadesactivar false
 ```
 

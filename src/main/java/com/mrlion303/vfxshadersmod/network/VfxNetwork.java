@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /** Canal para sincronizar las órdenes de VFX y los recorridos de cámara. */
 public final class VfxNetwork {
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(VfxShadersMod.MOD_ID, "main"),

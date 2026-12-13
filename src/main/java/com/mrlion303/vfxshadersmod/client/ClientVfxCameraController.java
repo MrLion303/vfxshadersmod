@@ -25,6 +25,7 @@ public final class ClientVfxCameraController {
     private static final double SHOULDER_SIDE = 0.62D;
     private static final double SHOULDER_UP = 0.10D;
     private static final double CAMERA_CLEARANCE = 0.18D;
+    private static final int RETURN_FIRST_PERSON_LEAD_TICKS = 6;
 
     private static Mode mode = Mode.NONE;
     private static Vec3 fixedPosition = Vec3.ZERO;
@@ -94,20 +95,24 @@ public final class ClientVfxCameraController {
     }
 
     /** Reproduce una trayectoria grabada y deja la vista detenida en su última muestra. */
-    public static void playCinematic(List<VfxCameraFrame> frames) {
+    public static void playCinematic(List<VfxCameraFrame> frames, int fadeInTicks) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || frames == null || frames.size() < 2) {
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || frames == null || frames.size() < 2
+                || fadeInTicks < 0 || fadeInTicks > 600) {
             return;
         }
+
+        Vec3 current = currentPosition(player);
+        float yaw = currentYaw(player);
+        float pitch = currentPitch(player);
 
         simulatedFrames = List.copyOf(frames);
         simulatedElapsedTicks = 0;
         simulatedStartPending = true;
-        clearTransition();
-        // La cinemática utiliza el mismo modo de cámara fija: solo cambia la fuente
-        // de posición y orientación. El jugador sigue siendo controlable y visible.
         mode = Mode.FIXED;
-        activateDetachedCamera(mc, mc.player);
+        activateDetachedCamera(mc, player);
+        beginTransition(current, yaw, pitch, fadeInTicks / 20.0F);
     }
 
     public static void returnToPlayer(float seconds) {
@@ -123,8 +128,12 @@ public final class ClientVfxCameraController {
         float pitch = currentPitch(player);
         clearSimulated();
         mode = Mode.RETURNING;
-        mc.options.setCameraType(CameraType.FIRST_PERSON);
         beginTransition(current, yaw, pitch, seconds);
+        if (shouldReturnToFirstPerson()) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        } else {
+            activateDetachedCamera(mc, player);
+        }
     }
 
     /** Actualiza únicamente el tipo de vista, las transiciones y el reloj de reproducción. */
@@ -136,16 +145,21 @@ public final class ClientVfxCameraController {
         }
         if (mode == Mode.NONE) return;
 
-        if (mode == Mode.SHOULDER || mode == Mode.FIXED) {
-            activateDetachedCamera(mc, player);
-        } else {
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-        }
-
         if (transitionTicks > 0) {
             transitionElapsed = Math.min(transitionTicks, transitionElapsed + 1);
         }
-        if (!simulatedFrames.isEmpty()) {
+
+        if (mode == Mode.SHOULDER || mode == Mode.FIXED) {
+            activateDetachedCamera(mc, player);
+        } else if (mode == Mode.RETURNING) {
+            if (shouldReturnToFirstPerson()) {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            } else {
+                activateDetachedCamera(mc, player);
+            }
+        }
+
+        if (!simulatedFrames.isEmpty() && transitionTicks == 0) {
             if (simulatedStartPending) {
                 simulatedStartPending = false;
             } else {
@@ -193,21 +207,28 @@ public final class ClientVfxCameraController {
             }
             case FIXED -> {
                 if (!simulatedFrames.isEmpty()) {
-                    // Durante una cinemática se conserva el mismo modo remoto de la
-                    // cámara fija; solo se alimenta la pose desde la grabación.
-                    float timeline = Mth.clamp(
-                            simulatedElapsedTicks + (float) event.getPartialTick(),
-                            0.0F,
-                            simulatedFrames.size() - 1.0F
-                    );
-                    int index = Mth.floor(timeline);
-                    int nextIndex = Math.min(index + 1, simulatedFrames.size() - 1);
-                    float progress = timeline - index;
-                    VfxCameraFrame from = simulatedFrames.get(index);
-                    VfxCameraFrame to = simulatedFrames.get(nextIndex);
-                    appliedPosition = from.position().lerp(to.position(), progress);
-                    appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
-                    appliedPitch = Mth.lerp(progress, from.pitch(), to.pitch());
+                    VfxCameraFrame first = simulatedFrames.get(0);
+                    if (transitionTicks > 0) {
+                        float t = transitionProgress(event.getPartialTick());
+                        appliedPosition = transitionStartPosition.lerp(first.position(), t);
+                        appliedYaw = Mth.rotLerp(t, transitionStartYaw, first.yaw());
+                        appliedPitch = Mth.lerp(t, transitionStartPitch, first.pitch());
+                        if (t >= 1.0F) clearTransition();
+                    } else {
+                        float timeline = Mth.clamp(
+                                simulatedElapsedTicks + (float) event.getPartialTick(),
+                                0.0F,
+                                simulatedFrames.size() - 1.0F
+                        );
+                        int index = Mth.floor(timeline);
+                        int nextIndex = Math.min(index + 1, simulatedFrames.size() - 1);
+                        float progress = timeline - index;
+                        VfxCameraFrame from = simulatedFrames.get(index);
+                        VfxCameraFrame to = simulatedFrames.get(nextIndex);
+                        appliedPosition = from.position().lerp(to.position(), progress);
+                        appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
+                        appliedPitch = Mth.lerp(from.pitch(), to.pitch(), progress);
+                    }
                 } else {
                     float t = transitionProgress(event.getPartialTick());
                     appliedPosition = transitionTicks > 0
@@ -333,6 +354,12 @@ public final class ClientVfxCameraController {
         );
         // Suaviza el arranque y el frenado para un movimiento cinematográfico.
         return linear * linear * (3.0F - 2.0F * linear);
+    }
+
+    private static boolean shouldReturnToFirstPerson() {
+        if (transitionTicks <= 0) return true;
+        int firstPersonStartTick = Math.max(0, transitionTicks - RETURN_FIRST_PERSON_LEAD_TICKS);
+        return transitionElapsed >= firstPersonStartTick;
     }
 
     private static void clearTransition() {

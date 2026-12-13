@@ -116,14 +116,21 @@ public final class VfxCameraCinematics {
 
     public static int play(
             CommandContext<CommandSourceStack> context,
-            Iterable<? extends Entity> targets
+            Iterable<? extends Entity> targets,
+            float fadeInSeconds
     ) {
         String name = normalizeName(StringArgumentType.getString(context, "cinematica"));
         if (name == null) {
             context.getSource().sendFailure(Component.literal("Nombre de cinemática inválido."));
             return 0;
         }
+        if (!Float.isFinite(fadeInSeconds) || fadeInSeconds < 0.0F || fadeInSeconds > 30.0F) {
+            context.getSource().sendFailure(Component.literal(
+                    "El fade in debe ser un número entre 0 y 30 segundos."));
+            return 0;
+        }
 
+        int fadeInTicks = Math.max(0, (int) Math.ceil(fadeInSeconds * 20.0F));
         List<VfxCameraFrame> frames = getData(context.getSource().getServer()).frames(name);
         if (frames == null) {
             context.getSource().sendFailure(Component.literal("No existe la cinemática '" + name + "'."));
@@ -143,7 +150,7 @@ public final class VfxCameraCinematics {
             VfxCameraCommands.clearToggleState(player);
             VfxNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> player),
-                    new VfxCameraCinematicPacket(name, frames)
+                    new VfxCameraCinematicPacket(name, frames, fadeInTicks)
             );
             count++;
         }
@@ -155,6 +162,9 @@ public final class VfxCameraCinematics {
 
         String message = "Reproduciendo la cinemática '" + name + "' para "
                 + count + (count == 1 ? " jugador." : " jugadores.")
+                + (fadeInTicks > 0
+                        ? " Entrada de cámara: " + String.format(Locale.ROOT, "%.2f", fadeInTicks / 20.0F) + " s."
+                        : "")
                 + " La cámara permanecerá en el último fotograma hasta usar /vfxcamara fijadesactivar.";
         context.getSource().sendSuccess(() -> Component.literal(message), true);
         return count;
