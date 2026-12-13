@@ -43,6 +43,7 @@ public final class ClientVfxCameraController {
     private static List<VfxCameraFrame> simulatedFrames = List.of();
     private static int simulatedElapsedTicks;
     private static boolean simulatedStartPending;
+    private static boolean returningFromShoulder;
 
     private ClientVfxCameraController() {
     }
@@ -68,6 +69,7 @@ public final class ClientVfxCameraController {
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
         clearSimulated();
+        returningFromShoulder = false;
         mode = Mode.SHOULDER;
         activateDetachedCamera(mc, player);
         beginTransition(current, yaw, pitch, seconds);
@@ -84,6 +86,7 @@ public final class ClientVfxCameraController {
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
         clearSimulated();
+        returningFromShoulder = false;
         fixedPosition = position;
         fixedYaw = angles.get().yaw();
         fixedPitch = angles.get().pitch();
@@ -107,6 +110,7 @@ public final class ClientVfxCameraController {
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
 
+        returningFromShoulder = false;
         simulatedFrames = List.copyOf(frames);
         simulatedElapsedTicks = 0;
         simulatedStartPending = true;
@@ -123,10 +127,12 @@ public final class ClientVfxCameraController {
             return;
         }
 
+        boolean fromShoulder = mode == Mode.SHOULDER;
         Vec3 current = currentPosition(player);
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
         clearSimulated();
+        returningFromShoulder = fromShoulder;
         mode = Mode.RETURNING;
         beginTransition(current, yaw, pitch, seconds);
         if (shouldReturnToFirstPerson()) {
@@ -191,18 +197,14 @@ public final class ClientVfxCameraController {
                 return;
             }
             case SHOULDER -> {
+                // La transición se calcula en el espacio local del jugador, no entre
+                // dos coordenadas mundiales. Así acompaña sus desplazamientos y giros.
                 float t = transitionProgress(event.getPartialTick());
-                appliedYaw = transitionTicks > 0
-                        ? Mth.rotLerp(t, transitionStartYaw, player.getYRot())
-                        : player.getYRot();
-                appliedPitch = transitionTicks > 0
-                        ? Mth.lerp(t, transitionStartPitch, player.getXRot())
-                        : player.getXRot();
-
-                Vec3 target = shoulderPosition(player, vanillaPosition, appliedYaw, appliedPitch);
-                appliedPosition = transitionTicks > 0
-                        ? transitionStartPosition.lerp(target, t)
-                        : target;
+                appliedYaw = player.getYRot();
+                appliedPitch = player.getXRot();
+                Vec3 eye = player.getEyePosition();
+                Vec3 target = shoulderPosition(player, appliedYaw, appliedPitch);
+                appliedPosition = transitionTicks > 0 ? eye.lerp(target, t) : target;
                 if (transitionTicks > 0 && t >= 1.0F) clearTransition();
             }
             case FIXED -> {
@@ -241,11 +243,23 @@ public final class ClientVfxCameraController {
             }
             case RETURNING -> {
                 float t = transitionProgress(event.getPartialTick());
-                appliedPosition = transitionTicks > 0
-                        ? transitionStartPosition.lerp(player.getEyePosition(), t)
-                        : player.getEyePosition();
-                appliedYaw = Mth.rotLerp(t, transitionStartYaw, player.getYRot());
-                appliedPitch = Mth.lerp(t, transitionStartPitch, player.getXRot());
+                appliedYaw = player.getYRot();
+                appliedPitch = player.getXRot();
+                if (returningFromShoulder) {
+                    // En el regreso desde hombro se recorre el mismo desplazamiento
+                    // dinámico en sentido inverso, siguiendo siempre la cabeza.
+                    Vec3 eye = player.getEyePosition();
+                    Vec3 shoulder = shoulderPosition(player, appliedYaw, appliedPitch);
+                    appliedPosition = transitionTicks > 0
+                            ? eye.lerp(shoulder, 1.0F - t)
+                            : eye;
+                } else {
+                    appliedPosition = transitionTicks > 0
+                            ? transitionStartPosition.lerp(player.getEyePosition(), t)
+                            : player.getEyePosition();
+                    appliedYaw = Mth.rotLerp(t, transitionStartYaw, player.getYRot());
+                    appliedPitch = Mth.lerp(t, transitionStartPitch, player.getXRot());
+                }
                 finishReturn = transitionTicks == 0 || t >= 1.0F;
             }
         }
@@ -279,6 +293,7 @@ public final class ClientVfxCameraController {
         mode = Mode.NONE;
         clearTransition();
         clearSimulated();
+        returningFromShoulder = false;
         lastCameraPosition = null;
         hasCameraSample = false;
     }
@@ -310,13 +325,13 @@ public final class ClientVfxCameraController {
         return hasCameraSample && mode != Mode.NONE ? lastCameraPitch : player.getXRot();
     }
 
-    private static Vec3 shoulderPosition(LocalPlayer player, Vec3 vanillaPosition, float yaw, float pitch) {
+    private static Vec3 shoulderPosition(LocalPlayer player, float yaw, float pitch) {
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw).normalize();
         Vec3 horizontalForward = Vec3.directionFromRotation(0.0F, yaw).normalize();
         // En Minecraft yaw=0 mira al sur (+Z); el vector de la derecha apunta hacia -X.
         Vec3 right = new Vec3(-horizontalForward.z, 0.0D, horizontalForward.x);
-        Vec3 target = vanillaPosition
-                .add(forward.scale(THIRD_PERSON_DISTANCE - SHOULDER_BACK))
+        Vec3 target = player.getEyePosition()
+                .subtract(forward.scale(SHOULDER_BACK))
                 .add(right.scale(SHOULDER_SIDE))
                 .add(0.0D, SHOULDER_UP, 0.0D);
         return clipCameraToBlocks(player, target);
@@ -385,6 +400,7 @@ public final class ClientVfxCameraController {
         mode = Mode.NONE;
         clearTransition();
         clearSimulated();
+        returningFromShoulder = false;
         mc.setCameraEntity(player);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         rememberCamera(player.getEyePosition(), player.getYRot(), player.getXRot());
