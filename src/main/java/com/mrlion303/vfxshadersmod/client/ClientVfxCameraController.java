@@ -227,7 +227,7 @@ public final class ClientVfxCameraController {
                         VfxCameraFrame to = simulatedFrames.get(nextIndex);
                         appliedPosition = from.position().lerp(to.position(), progress);
                         appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
-                        appliedPitch = Mth.lerp(from.pitch(), to.pitch(), progress);
+                        appliedPitch = Mth.lerp(progress, from.pitch(), to.pitch());
                     }
                 } else {
                     float t = transitionProgress(event.getPartialTick());
