@@ -85,7 +85,7 @@ Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras los 
 
 ### Cámara fija simulada: grabar y reproducir
 
-Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido y utiliza una cámara desacoplada en tercera persona: el jugador conserva su cuerpo visible desde el punto de vista remoto, igual que con `/vfxcamara fija`.
+Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido y reutiliza el mismo modo de cámara remota de `/vfxcamara fija`. El jugador conserva los controles normales: puede caminar, correr, saltar y girar mientras la cámara sigue la trayectoria grabada. Su avatar y sus animaciones de movimiento se renderizan desde esa perspectiva si quedan dentro del encuadre.
 
 ```text
 /vfxcamara fija-simulado create <nombre>
@@ -99,7 +99,7 @@ Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la gra
 3. Al terminar, el mod confirma que la grabación se guardó. Las cinemáticas se almacenan en los datos del mundo y permanecen disponibles después de reiniciar el servidor.
 4. Ejecuta `play` para reproducirla. Sin selector, se envía a todos los jugadores conectados; también admite selectores como `@a`, `@p` o `@e[type=player]`.
 
-Al acabar la reproducción, la cámara se queda inmóvil en el último fotograma. No vuelve automáticamente al jugador. `/vfxcamara fijadesactivar <tiempo|false>` detiene la cinemática y devuelve la cámara al jugador; también interrumpe una reproducción que todavía esté en curso. Si se añade un selector a `fijadesactivar`, solo se restaura la cámara de esos jugadores.
+Al acabar la reproducción, la cámara se queda inmóvil en el último fotograma; mientras se reproduce, los jugadores destinatarios mantienen el movimiento normal de Minecraft y pueden desplazarse dentro del encuadre. No vuelve automáticamente al jugador. `/vfxcamara fijadesactivar <tiempo|false>` detiene la cinemática y devuelve la cámara al jugador; también interrumpe una reproducción que todavía esté en curso. Si se añade un selector a `fijadesactivar`, solo se restaura la cámara de esos jugadores.
 
 ### Volver a la cámara del jugador
 

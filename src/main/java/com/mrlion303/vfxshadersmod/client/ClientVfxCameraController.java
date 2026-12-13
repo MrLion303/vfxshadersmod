@@ -15,8 +15,9 @@ import net.minecraftforge.client.event.ViewportEvent;
 import java.util.List;
 
 /**
- * Cámaras cinematográficas locales. La entidad de cámara sigue siendo el jugador:
- * así Minecraft conserva el control, las colisiones y los paquetes de movimiento normales.
+ * Cámaras remotas locales. La entidad observada sigue siendo el jugador:
+ * la cámara cambia de posición y orientación, pero los controles y el movimiento
+ * vanilla continúan funcionando con normalidad.
  */
 public final class ClientVfxCameraController {
     private static final double THIRD_PERSON_DISTANCE = 4.0D;
@@ -103,9 +104,9 @@ public final class ClientVfxCameraController {
         simulatedElapsedTicks = 0;
         simulatedStartPending = true;
         clearTransition();
-        mode = Mode.SIMULATED;
-        // La cámara se separa de la entidad, pero el jugador sigue siendo el
-        // sujeto renderizado. Así puede verse a sí mismo desde el recorrido grabado.
+        // La cinemática utiliza el mismo modo de cámara fija: solo cambia la fuente
+        // de posición y orientación. El jugador sigue siendo controlable y visible.
+        mode = Mode.FIXED;
         activateDetachedCamera(mc, mc.player);
     }
 
@@ -135,7 +136,7 @@ public final class ClientVfxCameraController {
         }
         if (mode == Mode.NONE) return;
 
-        if (mode == Mode.SHOULDER || mode == Mode.FIXED || mode == Mode.SIMULATED) {
+        if (mode == Mode.SHOULDER || mode == Mode.FIXED) {
             activateDetachedCamera(mc, player);
         } else {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -144,7 +145,7 @@ public final class ClientVfxCameraController {
         if (transitionTicks > 0) {
             transitionElapsed = Math.min(transitionTicks, transitionElapsed + 1);
         }
-        if (mode == Mode.SIMULATED && !simulatedFrames.isEmpty()) {
+        if (!simulatedFrames.isEmpty()) {
             if (simulatedStartPending) {
                 simulatedStartPending = false;
             } else {
@@ -191,32 +192,31 @@ public final class ClientVfxCameraController {
                 if (transitionTicks > 0 && t >= 1.0F) clearTransition();
             }
             case FIXED -> {
-                float t = transitionProgress(event.getPartialTick());
-                appliedPosition = transitionTicks > 0
-                        ? transitionStartPosition.lerp(fixedPosition, t)
-                        : fixedPosition;
-                appliedYaw = Mth.rotLerp(t, transitionStartYaw, fixedYaw);
-                appliedPitch = Mth.lerp(t, transitionStartPitch, fixedPitch);
-                if (transitionTicks > 0 && t >= 1.0F) clearTransition();
-            }
-            case SIMULATED -> {
-                if (simulatedFrames.isEmpty()) {
-                    mode = Mode.NONE;
-                    return;
+                if (!simulatedFrames.isEmpty()) {
+                    // Durante una cinemática se conserva el mismo modo remoto de la
+                    // cámara fija; solo se alimenta la pose desde la grabación.
+                    float timeline = Mth.clamp(
+                            simulatedElapsedTicks + (float) event.getPartialTick(),
+                            0.0F,
+                            simulatedFrames.size() - 1.0F
+                    );
+                    int index = Mth.floor(timeline);
+                    int nextIndex = Math.min(index + 1, simulatedFrames.size() - 1);
+                    float progress = timeline - index;
+                    VfxCameraFrame from = simulatedFrames.get(index);
+                    VfxCameraFrame to = simulatedFrames.get(nextIndex);
+                    appliedPosition = from.position().lerp(to.position(), progress);
+                    appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
+                    appliedPitch = Mth.lerp(progress, from.pitch(), to.pitch());
+                } else {
+                    float t = transitionProgress(event.getPartialTick());
+                    appliedPosition = transitionTicks > 0
+                            ? transitionStartPosition.lerp(fixedPosition, t)
+                            : fixedPosition;
+                    appliedYaw = Mth.rotLerp(t, transitionStartYaw, fixedYaw);
+                    appliedPitch = Mth.lerp(t, transitionStartPitch, fixedPitch);
+                    if (transitionTicks > 0 && t >= 1.0F) clearTransition();
                 }
-                float timeline = Mth.clamp(
-                        simulatedElapsedTicks + (float) event.getPartialTick(),
-                        0.0F,
-                        simulatedFrames.size() - 1.0F
-                );
-                int index = Mth.floor(timeline);
-                int nextIndex = Math.min(index + 1, simulatedFrames.size() - 1);
-                float progress = timeline - index;
-                VfxCameraFrame from = simulatedFrames.get(index);
-                VfxCameraFrame to = simulatedFrames.get(nextIndex);
-                appliedPosition = from.position().lerp(to.position(), progress);
-                appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
-                appliedPitch = Mth.lerp(progress, from.pitch(), to.pitch());
             }
             case RETURNING -> {
                 float t = transitionProgress(event.getPartialTick());
@@ -229,6 +229,9 @@ public final class ClientVfxCameraController {
             }
         }
 
+        // Esta pose se aplica únicamente a la cámara de renderizado. No se escribe
+        // en player.setYRot/setXRot ni se altera el input: el jugador puede caminar,
+        // saltar y girar mientras la cámara fija o la cinemática permanece remota.
         event.setYaw(appliedYaw);
         event.setPitch(appliedPitch);
         camera.setPosition(appliedPosition);
@@ -239,7 +242,7 @@ public final class ClientVfxCameraController {
     /** Oculta la mano cuando la vista de cámara está lejos del cuerpo del jugador. */
     public static boolean shouldHideHand() {
         Minecraft mc = Minecraft.getInstance();
-        if (mode == Mode.FIXED || mode == Mode.SIMULATED) return true;
+        if (mode == Mode.FIXED) return true;
         if (mode != Mode.RETURNING || mc.player == null) return false;
         Vec3 position = hasCameraSample ? lastCameraPosition : mc.player.getEyePosition();
         return position.distanceTo(mc.player.getEyePosition()) > 0.65D;
@@ -364,7 +367,6 @@ public final class ClientVfxCameraController {
         NONE,
         SHOULDER,
         FIXED,
-        SIMULATED,
         RETURNING
     }
 }
