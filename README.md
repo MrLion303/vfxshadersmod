@@ -57,52 +57,73 @@ Ejemplos de bloque de comandos:
 
 ## Cámara cinematográfica
 
-Los comandos de cámara se ejecutan en el servidor y envían el control únicamente a los jugadores seleccionados. Cada jugador ve el cambio en su propio cliente; no se transmite la perspectiva de una persona a las pantallas de los demás. El jugador conserva el movimiento y las acciones normales: el sistema modifica la cámara, no la entidad del jugador ni sus coordenadas.
+Los comandos de cámara se ejecutan en el servidor y controlan la perspectiva local de cada jugador destinatario. **Si se omite el selector, se aplican a todos los jugadores conectados**, incluso si están en dimensiones diferentes. Cuando se indica un selector, solo se modifica la cámara de los jugadores seleccionados. Cada cliente renderiza su propia cámara; no se transmite la perspectiva de una persona a las pantallas de los demás.
 
 ### Vista de hombro
 
 ```text
-/vfxcamara hombro [objetivos]
+/vfxcamara hombro
+/vfxcamara hombro @a
 ```
 
-Alterna entre primera persona y una vista de tercera persona situada detrás y a un lado del jugador. La transición dura 1.5 segundos y la posición se ajusta para evitar atravesar bloques. Ejecutar el comando otra vez devuelve al jugador a primera persona. Si se omite `objetivos`, se utiliza al jugador que ejecuta el comando.
+Alterna entre primera persona y una vista de tercera persona situada detrás y a un lado de cada jugador destinatario. La transición dura 1.5 segundos y la posición se ajusta para evitar atravesar bloques. Ejecutar el comando otra vez devuelve a los jugadores seleccionados a primera persona.
 
 ### Cámara fija
 
 ```text
-/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]
+/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección>
+/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> @a
 ```
 
-Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras el jugador se mueve. La orientación también queda fijada, por lo que mover el ratón no gira la vista. El jugador se dibuja desde esa perspectiva en tercera persona y puede seguir caminando y realizando acciones.
+Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras los jugadores se mueven. La orientación también queda fijada, por lo que mover el ratón no gira la vista. Los jugadores se dibujan desde esa perspectiva en tercera persona y pueden seguir caminando y realizando acciones.
 
-- Las coordenadas aceptan valores absolutos o relativos con `~`.
+- Las coordenadas aceptan valores absolutos o relativos con `~`; las coordenadas se calculan desde quien ejecuta el comando.
 - `tiempo` es la duración de la transición en segundos: admite valores entre `0` y `30`.
 - `0` o `false` aplican el cambio instantáneamente.
 - `dirección` acepta `arriba`, `abajo`, los rumbos cardinales y diagonales, y combinaciones como `"abajo, sur"`.
-- Si se omite `objetivos`, se usa al jugador que ejecuta el comando.
+- Si se omite el selector, la cámara se fija para todos los jugadores conectados.
+
+### Cámara fija simulada: grabar y reproducir
+
+Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido.
+
+```text
+/vfxcamara fija-simulado create <nombre>
+/vfxcamara fija-simulado grabar <cinematica> <segundos>
+/vfxcamara fija-simulado play <cinematica>
+/vfxcamara fija-simulado play @a <cinematica>
+```
+
+1. Crea un nombre para la cinemática. Los nombres admiten letras, números, punto, guion y guion bajo, con un máximo de 32 caracteres.
+2. Ejecuta `grabar` como el jugador cuyo recorrido se va a capturar. La duración admite de `0.05` a `300` segundos. Durante ese tiempo, mueve al jugador y gira la vista como quieras que se comporte la cámara.
+3. Al terminar, el mod confirma que la grabación se guardó. Las cinemáticas se almacenan en los datos del mundo y permanecen disponibles después de reiniciar el servidor.
+4. Ejecuta `play` para reproducirla. Sin selector, se envía a todos los jugadores conectados; también admite selectores como `@a`, `@p` o `@e[type=player]`.
+
+Al acabar la reproducción, la cámara se queda inmóvil en el último fotograma. No vuelve automáticamente al jugador. `/vfxcamara fijadesactivar <tiempo|false>` detiene la cinemática y devuelve la cámara al jugador; también interrumpe una reproducción que todavía esté en curso. Si se añade un selector a `fijadesactivar`, solo se restaura la cámara de esos jugadores.
 
 ### Volver a la cámara del jugador
 
 ```text
-/vfxcamara fijadesactivar <tiempo|false> [objetivos]
+/vfxcamara fijadesactivar <tiempo|false>
+/vfxcamara fijadesactivar <tiempo|false> @a
 ```
 
-Devuelve la cámara a la posición de los ojos del jugador y recupera su orientación actual. Admite una transición de hasta 30 segundos o un cambio instantáneo con `0` o `false`. Si se omite `objetivos`, se usa al jugador que ejecuta el comando.
+Devuelve la cámara a la posición de los ojos del jugador y recupera su orientación actual. Admite una transición de hasta 30 segundos o un cambio instantáneo con `0` o `false`. Si se omite el selector, se aplica a todos los jugadores conectados.
 
 ### Ejemplos
 
 ```text
-/vfxcamara hombro @s
-/vfxcamara hombro @a
-/vfxcamara fija 100 75 -20 1.5 "abajo, sur" @a
+/vfxcamara hombro
+/vfxcamara fija 100 75 -20 1.5 "abajo, sur"
 /vfxcamara fija ~ ~5 ~ false norte @p
-/vfxcamara fijadesactivar 1.2 @a
-/vfxcamara fijadesactivar false @s
+/vfxcamara fijadesactivar false
+/vfxcamara fija-simulado create recorrido
+/vfxcamara fija-simulado grabar recorrido 10
+/vfxcamara fija-simulado play @a recorrido
+/vfxcamara fijadesactivar false
 ```
 
-Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. Desde el chat se puede omitir el selector para aplicarlo al propio jugador. Desde un bloque de comandos o la consola se debe indicar un selector de jugadores, por ejemplo `@p` o `@a`. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
-
-El agujero negro celeste tiene posición fija respecto al mundo: apunta hacia el azimut -Z y está a 50° de elevación, donde 0° es el horizonte y 90° el cenit. No depende de hacia dónde mire el jugador al activarlo. Las coordenadas del agujero negro del mundo aceptan valores absolutos o relativos con `~`.
+Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. También pueden ejecutarse desde bloques de comandos, salvo `grabar`, que debe ejecutarlo el jugador cuya posición y mirada se van a capturar. Las cámaras no cambian la posición real del jugador ni bloquean sus acciones. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
 
 ## Efectos incluidos
 

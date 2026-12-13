@@ -138,12 +138,16 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 ## Cámara y efectos Photon de un solo uso
 
 ```text
-/vfxcamara hombro @s
+/vfxcamara hombro
 /vfxcamara hombro @a
-/vfxcamara fija 100 75 -20 1.5 "abajo, sur" @a
+/vfxcamara fija 100 75 -20 1.5 "abajo, sur"
 /vfxcamara fija 100 75 -20 false norte @p
-/vfxcamara fijadesactivar 1.2 @a
+/vfxcamara fijadesactivar 1.2
 /vfxcamara fijadesactivar false @s
+/vfxcamara fija-simulado create recorrido
+/vfxcamara fija-simulado grabar recorrido 10
+/vfxcamara fija-simulado play @a recorrido
+/vfxcamara fijadesactivar false
 /vfxonce confeti ~ ~1 ~
 /vfxonce confeti_celeste ~ ~1 ~
 /vfxonce llamas 100 64 -20
@@ -157,4 +161,23 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 - `/vfxonce llamas <x> <y> <z>` dispara una columna de chispas cálidas en un cono estrecho, con estelas y bloom, como un cañón pirotécnico de concierto. Es un efecto de partículas, no fuego colocado en el mundo.
 - `/vfxonce punto_cero <x> <y> <z>` libera una descarga blanca y celeste de gran escala. Photon crea ondas que se expanden en varias direcciones, arcos luminosos y rayos radiales con estelas. El efecto es exclusivamente visual y se limpia automáticamente.
 
-Los comandos requieren permiso de operador de nivel 2. La cámara usa al propio jugador como entidad de cámara; solo altera la vista del cliente, no bloquea el movimiento ni modifica las coordenadas del jugador. La vista de hombro conserva el giro del ratón y añade comprobación de colisiones para evitar meter la cámara en bloques. Las ráfagas se ejecutan en las coordenadas indicadas y los emisores Photon se destruyen al terminar.
+Los comandos requieren permiso de operador de nivel 2. Si se omite el selector, los comandos de cámara se aplican a todos los jugadores conectados; un selector explícito limita los destinatarios. La cámara usa al propio jugador como entidad de cámara; solo altera la vista del cliente, no bloquea el movimiento ni modifica las coordenadas del jugador. La vista de hombro conserva el giro del ratón y añade comprobación de colisiones para evitar meter la cámara en bloques. Las ráfagas se ejecutan en las coordenadas indicadas y los emisores Photon se destruyen al terminar.
+
+
+## Cinemáticas de cámara simulada
+
+- `/vfxcamara fija-simulado create <nombre>`: crea una cinemática vacía con ese nombre.
+- `/vfxcamara fija-simulado grabar <cinematica> <segundos>`: inicia la grabación desde el jugador que ejecuta el comando. Registra la posición de sus ojos, el yaw y el pitch a 20 muestras por segundo. Duración permitida: `0.05–300` segundos.
+- `/vfxcamara fija-simulado play <cinematica>`: reproduce el recorrido para todos los jugadores conectados.
+- `/vfxcamara fija-simulado play <objetivos> <cinematica>`: reproduce el recorrido solo para los jugadores seleccionados.
+
+Ejemplo:
+
+```text
+/vfxcamara fija-simulado create recorrido
+/vfxcamara fija-simulado grabar recorrido 10
+/vfxcamara fija-simulado play @a recorrido
+/vfxcamara fijadesactivar false
+```
+
+La grabación se guarda en los datos persistentes del mundo y puede reutilizarse después de reiniciar el servidor. Si el jugador que graba cambia de dimensión durante la captura, esta se cancela. La reproducción interpola la posición y la orientación entre muestras. Al terminar, la cámara permanece en el último fotograma; `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` detiene inmediatamente la reproducción y devuelve la cámara al jugador. Ese comando también detiene una cinemática que aún esté reproduciéndose.

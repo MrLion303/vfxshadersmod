@@ -26,19 +26,21 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-/** Comandos de cámara de una sola orden, animados en el cliente de cada objetivo. */
+/** Comandos de cámara globales: sin selector se aplican a todos los jugadores conectados. */
 @Mod.EventBusSubscriber(modid = VfxShadersMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VfxCameraCommands {
     private static final float MAX_SECONDS = 30.0F;
     private static final Map<UUID, CameraMode> MODES = new HashMap<>();
-    private VfxCameraCommands() {}
+
+    private VfxCameraCommands() {
+    }
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("vfxcamara")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("hombro")
-                        .executes(ctx -> toggleShoulder(ctx, self(ctx)))
+                        .executes(ctx -> toggleShoulder(ctx, allPlayers(ctx)))
                         .then(Commands.argument("objetivos", EntityArgument.entities())
                                 .executes(ctx -> toggleShoulder(ctx, EntityArgument.getEntities(ctx, "objetivos")))))
                 .then(Commands.literal("fija")
@@ -49,26 +51,50 @@ public final class VfxCameraCommands {
                                                         List.of("arriba", "abajo", "norte", "sur", "este", "oeste",
                                                                 "noreste", "noroeste", "sureste", "suroeste",
                                                                 "abajo,sur", "arriba,norte"), builder))
-                                                .executes(ctx -> fix(ctx, self(ctx)))
+                                                .executes(ctx -> fix(ctx, allPlayers(ctx)))
                                                 .then(Commands.argument("objetivos", EntityArgument.entities())
                                                         .executes(ctx -> fix(ctx,
                                                                 EntityArgument.getEntities(ctx, "objetivos"))))))))
                 .then(Commands.literal("fijadesactivar")
                         .then(Commands.argument("tiempo", StringArgumentType.word())
-                                .executes(ctx -> deactivate(ctx, self(ctx)))
+                                .executes(ctx -> deactivate(ctx, allPlayers(ctx)))
                                 .then(Commands.argument("objetivos", EntityArgument.entities())
                                         .executes(ctx -> deactivate(ctx,
-                                                EntityArgument.getEntities(ctx, "objetivos")))))));
+                                                EntityArgument.getEntities(ctx, "objetivos"))))))
+                .then(Commands.literal("fija-simulado")
+                        .then(Commands.literal("create")
+                                .then(Commands.argument("nombre", StringArgumentType.word())
+                                        .executes(VfxCameraCinematics::create)))
+                        .then(Commands.literal("grabar")
+                                .then(Commands.argument("cinematica", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
+                                        .then(Commands.argument("segundos",
+                                                        com.mojang.brigadier.arguments.FloatArgumentType.floatArg(
+                                                                0.05F, VfxCameraCinematics.MAX_SECONDS))
+                                                .executes(VfxCameraCinematics::record))))
+                        .then(Commands.literal("play")
+                                .then(Commands.argument("objetivos", EntityArgument.entities())
+                                        .then(Commands.argument("cinematica", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
+                                                .executes(ctx -> VfxCameraCinematics.play(
+                                                        ctx, EntityArgument.getEntities(ctx, "objetivos")))))
+                                .then(Commands.argument("cinematica", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
+                                        .executes(ctx -> VfxCameraCinematics.play(ctx, allPlayers(ctx)))))));
     }
 
-    private static Collection<? extends Entity> self(CommandContext<CommandSourceStack> ctx) {
-        Entity source = ctx.getSource().getEntity();
-        return source instanceof ServerPlayer ? List.of(source) : List.of();
+    private static Collection<? extends Entity> allPlayers(CommandContext<CommandSourceStack> context) {
+        return context.getSource().getServer().getPlayerList().getPlayers();
     }
 
     private static Float transition(CommandContext<CommandSourceStack> ctx) {
         String value = StringArgumentType.getString(ctx, "tiempo").toLowerCase(Locale.ROOT);
-        if ("false".equals(value)) return -1.0F;
+        if ("false".equals(value)) {
+            return -1.0F;
+        }
         try {
             float seconds = Float.parseFloat(value);
             return Float.isFinite(seconds) && seconds >= 0.0F && seconds <= MAX_SECONDS
@@ -78,15 +104,16 @@ public final class VfxCameraCommands {
         }
     }
 
-    private static int toggleShoulder(CommandContext<CommandSourceStack> ctx,
-                                      Collection<? extends Entity> targets) {
-        if (targets.isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal("Indica jugadores; desde el chat puedes usar /vfxcamara hombro @s."));
-            return 0;
-        }
-        int count = 0, enabled = 0;
+    private static int toggleShoulder(
+            CommandContext<CommandSourceStack> ctx,
+            Collection<? extends Entity> targets
+    ) {
+        int count = 0;
+        int enabled = 0;
         for (Entity entity : targets) {
-            if (!(entity instanceof ServerPlayer player)) continue;
+            if (!(entity instanceof ServerPlayer player)) {
+                continue;
+            }
             if (MODES.get(player.getUUID()) == CameraMode.SHOULDER) {
                 MODES.remove(player.getUUID());
                 send(player, "return", 1.5F, player.position(), "");
@@ -97,10 +124,12 @@ public final class VfxCameraCommands {
             }
             count++;
         }
+
         if (count == 0) {
-            ctx.getSource().sendFailure(Component.literal("El selector no encontró jugadores."));
+            ctx.getSource().sendFailure(Component.literal("No se encontraron jugadores conectados para cambiar la cámara."));
             return 0;
         }
+
         String state = enabled == count ? "activada" : enabled == 0 ? "desactivada" : "alternada";
         String message = "Vista de hombro " + state + " para " + count
                 + (count == 1 ? " jugador." : " jugadores.");
@@ -116,56 +145,83 @@ public final class VfxCameraCommands {
                     "Dirección inválida. Usa arriba, abajo, un rumbo cardinal o una combinación como \"abajo, sur\"."));
             return 0;
         }
+
         Float seconds = transition(ctx);
         if (seconds == null) {
             ctx.getSource().sendFailure(Component.literal("El tiempo debe ser false o un número entre 0 y 30 segundos."));
             return 0;
         }
+
         int count = 0;
         for (Entity entity : targets) {
-            if (!(entity instanceof ServerPlayer player)) continue;
+            if (!(entity instanceof ServerPlayer player)) {
+                continue;
+            }
             MODES.put(player.getUUID(), CameraMode.FIXED);
             send(player, "fixed", seconds, position, direction);
             count++;
         }
+
         if (count == 0) {
-            ctx.getSource().sendFailure(Component.literal("Indica uno o más jugadores con el selector."));
+            ctx.getSource().sendFailure(Component.literal("No hay jugadores conectados que puedan recibir la cámara fija."));
             return 0;
         }
-        String timing = seconds < 0.0F || seconds == 0.0F ? "instantáneamente" : "en " + seconds + " segundos";
+
+        String timing = seconds < 0.0F || seconds == 0.0F
+                ? "instantáneamente" : "en " + seconds + " segundos";
         String message = "Cámara fijada en (" + fmt(position.x) + ", " + fmt(position.y) + ", " + fmt(position.z)
-                + "), mirando hacia " + direction + ", " + timing + ". Objetivos: " + count + ".";
+                + "), mirando hacia " + direction + ", " + timing + ". Jugadores: " + count + ".";
         ctx.getSource().sendSuccess(() -> Component.literal(message), true);
         return count;
     }
 
-    private static int deactivate(CommandContext<CommandSourceStack> ctx, Collection<? extends Entity> targets) {
+    private static int deactivate(
+            CommandContext<CommandSourceStack> ctx,
+            Collection<? extends Entity> targets
+    ) {
         Float seconds = transition(ctx);
         if (seconds == null) {
             ctx.getSource().sendFailure(Component.literal("El tiempo debe ser false o un número entre 0 y 30 segundos."));
             return 0;
         }
+
         int count = 0;
         for (Entity entity : targets) {
-            if (!(entity instanceof ServerPlayer player)) continue;
+            if (!(entity instanceof ServerPlayer player)) {
+                continue;
+            }
             MODES.remove(player.getUUID());
             send(player, "return", seconds, player.position(), "");
             count++;
         }
+
         if (count == 0) {
-            ctx.getSource().sendFailure(Component.literal("Indica uno o más jugadores con el selector."));
+            ctx.getSource().sendFailure(Component.literal("No hay jugadores conectados cuya cámara se pueda restaurar."));
             return 0;
         }
+
         String message = "Cámara devuelta al jugador para "
                 + count + (count == 1 ? " jugador." : " jugadores.");
         ctx.getSource().sendSuccess(() -> Component.literal(message), true);
         return count;
     }
 
+    static void clearToggleState(ServerPlayer player) {
+        MODES.remove(player.getUUID());
+    }
+
     private static void send(ServerPlayer player, String mode, float seconds, Vec3 position, String option) {
-        VfxNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new VfxCommandPacket(VfxCommandPacket.CAMERA_CONTROL, mode,
-                        player.serverLevel().dimension().location(), seconds, position, option));
+        VfxNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new VfxCommandPacket(
+                        VfxCommandPacket.CAMERA_CONTROL,
+                        mode,
+                        player.serverLevel().dimension().location(),
+                        seconds,
+                        position,
+                        option
+                )
+        );
     }
 
     @SubscribeEvent
@@ -176,5 +232,9 @@ public final class VfxCameraCommands {
     private static String fmt(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
-    private enum CameraMode { SHOULDER, FIXED }
+
+    private enum CameraMode {
+        SHOULDER,
+        FIXED
+    }
 }

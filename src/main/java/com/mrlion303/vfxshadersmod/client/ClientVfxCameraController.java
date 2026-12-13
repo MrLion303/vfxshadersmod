@@ -1,6 +1,7 @@
 package com.mrlion303.vfxshadersmod.client;
 
 import com.mrlion303.vfxshadersmod.VfxCameraDirection;
+import com.mrlion303.vfxshadersmod.network.VfxCameraFrame;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -11,6 +12,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ViewportEvent;
 
+import java.util.List;
 
 /**
  * Cámaras cinematográficas locales. La entidad de cámara sigue siendo el jugador:
@@ -36,8 +38,12 @@ public final class ClientVfxCameraController {
     private static float lastCameraYaw;
     private static float lastCameraPitch;
     private static boolean hasCameraSample;
+    private static List<VfxCameraFrame> simulatedFrames = List.of();
+    private static int simulatedElapsedTicks;
+    private static boolean simulatedStartPending;
 
-    private ClientVfxCameraController() {}
+    private ClientVfxCameraController() {
+    }
 
     /**
      * Indica si una cámara de VFXShaderMod está controlando la perspectiva.
@@ -59,6 +65,7 @@ public final class ClientVfxCameraController {
         Vec3 current = currentPosition(player);
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
+        clearSimulated();
         mode = Mode.SHOULDER;
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         beginTransition(current, yaw, pitch, seconds);
@@ -74,6 +81,7 @@ public final class ClientVfxCameraController {
         Vec3 current = currentPosition(player);
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
+        clearSimulated();
         fixedPosition = position;
         fixedYaw = angles.get().yaw();
         fixedPitch = angles.get().pitch();
@@ -82,6 +90,21 @@ public final class ClientVfxCameraController {
         // del jugador desde la posición remota de la cámara.
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         beginTransition(current, yaw, pitch, seconds);
+    }
+
+    /** Reproduce una trayectoria grabada y deja la vista detenida en su última muestra. */
+    public static void playCinematic(List<VfxCameraFrame> frames) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || frames == null || frames.size() < 2) {
+            return;
+        }
+
+        simulatedFrames = List.copyOf(frames);
+        simulatedElapsedTicks = 0;
+        simulatedStartPending = true;
+        clearTransition();
+        mode = Mode.SIMULATED;
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
     }
 
     public static void returnToPlayer(float seconds) {
@@ -95,12 +118,13 @@ public final class ClientVfxCameraController {
         Vec3 current = currentPosition(player);
         float yaw = currentYaw(player);
         float pitch = currentPitch(player);
+        clearSimulated();
         mode = Mode.RETURNING;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         beginTransition(current, yaw, pitch, seconds);
     }
 
-    /** Actualiza únicamente el tipo de vista y el avance de las transiciones. */
+    /** Actualiza únicamente el tipo de vista, las transiciones y el reloj de reproducción. */
     public static void tick(LocalPlayer player) {
         Minecraft mc = Minecraft.getInstance();
         if (player == null || mc.level == null) {
@@ -109,12 +133,18 @@ public final class ClientVfxCameraController {
         }
         if (mode == Mode.NONE) return;
 
-        // La cámara fija también usa tercera persona: el siguiente ajuste coloca
-        // Camera exactamente en fixedPosition y mantiene visible al jugador.
-        mc.options.setCameraType(mode == Mode.SHOULDER || mode == Mode.FIXED
+        mc.options.setCameraType(mode == Mode.SHOULDER || mode == Mode.FIXED || mode == Mode.SIMULATED
                 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+
         if (transitionTicks > 0) {
             transitionElapsed = Math.min(transitionTicks, transitionElapsed + 1);
+        }
+        if (mode == Mode.SIMULATED && !simulatedFrames.isEmpty()) {
+            if (simulatedStartPending) {
+                simulatedStartPending = false;
+            } else {
+                simulatedElapsedTicks = Math.min(simulatedFrames.size() - 1, simulatedElapsedTicks + 1);
+            }
         }
     }
 
@@ -164,6 +194,25 @@ public final class ClientVfxCameraController {
                 appliedPitch = Mth.lerp(t, transitionStartPitch, fixedPitch);
                 if (transitionTicks > 0 && t >= 1.0F) clearTransition();
             }
+            case SIMULATED -> {
+                if (simulatedFrames.isEmpty()) {
+                    mode = Mode.NONE;
+                    return;
+                }
+                float timeline = Mth.clamp(
+                        simulatedElapsedTicks + (float) event.getPartialTick(),
+                        0.0F,
+                        simulatedFrames.size() - 1.0F
+                );
+                int index = Mth.floor(timeline);
+                int nextIndex = Math.min(index + 1, simulatedFrames.size() - 1);
+                float progress = timeline - index;
+                VfxCameraFrame from = simulatedFrames.get(index);
+                VfxCameraFrame to = simulatedFrames.get(nextIndex);
+                appliedPosition = from.position().lerp(to.position(), progress);
+                appliedYaw = Mth.rotLerp(progress, from.yaw(), to.yaw());
+                appliedPitch = Mth.lerp(progress, from.pitch(), to.pitch());
+            }
             case RETURNING -> {
                 float t = transitionProgress(event.getPartialTick());
                 appliedPosition = transitionTicks > 0
@@ -182,10 +231,10 @@ public final class ClientVfxCameraController {
         if (finishReturn) finishReturn(player);
     }
 
-    /** Oculta la mano cuando la vista de primera persona está lejos del cuerpo del jugador. */
+    /** Oculta la mano cuando la vista de cámara está lejos del cuerpo del jugador. */
     public static boolean shouldHideHand() {
         Minecraft mc = Minecraft.getInstance();
-        if (mode == Mode.FIXED) return true;
+        if (mode == Mode.FIXED || mode == Mode.SIMULATED) return true;
         if (mode != Mode.RETURNING || mc.player == null) return false;
         Vec3 position = hasCameraSample ? lastCameraPosition : mc.player.getEyePosition();
         return position.distanceTo(mc.player.getEyePosition()) > 0.65D;
@@ -200,6 +249,7 @@ public final class ClientVfxCameraController {
         }
         mode = Mode.NONE;
         clearTransition();
+        clearSimulated();
         lastCameraPosition = null;
         hasCameraSample = false;
     }
@@ -254,7 +304,11 @@ public final class ClientVfxCameraController {
 
     private static float transitionProgress(double partialTick) {
         if (transitionTicks <= 0) return 1.0F;
-        float linear = Mth.clamp((transitionElapsed + (float) partialTick) / (float) transitionTicks, 0.0F, 1.0F);
+        float linear = Mth.clamp(
+                (transitionElapsed + (float) partialTick) / (float) transitionTicks,
+                0.0F,
+                1.0F
+        );
         // Suaviza el arranque y el frenado para un movimiento cinematográfico.
         return linear * linear * (3.0F - 2.0F * linear);
     }
@@ -262,6 +316,12 @@ public final class ClientVfxCameraController {
     private static void clearTransition() {
         transitionTicks = 0;
         transitionElapsed = 0;
+    }
+
+    private static void clearSimulated() {
+        simulatedFrames = List.of();
+        simulatedElapsedTicks = 0;
+        simulatedStartPending = false;
     }
 
     private static void rememberCamera(Vec3 position, float yaw, float pitch) {
@@ -275,10 +335,17 @@ public final class ClientVfxCameraController {
         Minecraft mc = Minecraft.getInstance();
         mode = Mode.NONE;
         clearTransition();
+        clearSimulated();
         mc.setCameraEntity(player);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         rememberCamera(player.getEyePosition(), player.getYRot(), player.getXRot());
     }
 
-    private enum Mode { NONE, SHOULDER, FIXED, RETURNING }
+    private enum Mode {
+        NONE,
+        SHOULDER,
+        FIXED,
+        SIMULATED,
+        RETURNING
+    }
 }

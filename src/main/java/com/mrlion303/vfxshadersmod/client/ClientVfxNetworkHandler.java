@@ -3,14 +3,14 @@ package com.mrlion303.vfxshadersmod.client;
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHolePlacement;
-import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
+import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
 import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
-import com.mrlion303.vfxshadersmod.util.VfxColors;
 import com.mrlion303.vfxshadersmod.core.effect.EffectId;
 import com.mrlion303.vfxshadersmod.network.VfxCommandPacket;
+import com.mrlion303.vfxshadersmod.util.VfxColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,8 +21,15 @@ public final class ClientVfxNetworkHandler {
 
     public static void handle(VfxCommandPacket packet) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null
-                || !minecraft.level.dimension().location().equals(packet.dimension())) {
+        if (minecraft.level == null) {
+            return;
+        }
+
+        // Las cámaras son globales: la posición de la cámara puede estar en otra
+        // dimensión distinta a la del jugador que recibe el paquete.
+        boolean cameraCommand = VfxCommandPacket.CAMERA_CONTROL.equals(packet.operation());
+        if (!cameraCommand
+                && !minecraft.level.dimension().location().equals(packet.dimension())) {
             return;
         }
 

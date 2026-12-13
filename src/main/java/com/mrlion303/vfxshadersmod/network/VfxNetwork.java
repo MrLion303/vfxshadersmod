@@ -9,9 +9,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.Optional;
 
-/** Canal para convertir los comandos de eventos en efectos visibles por los clientes. */
+/** Canal para sincronizar las órdenes de VFX y los recorridos de cámara. */
 public final class VfxNetwork {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(VfxShadersMod.MOD_ID, "main"),
@@ -36,6 +36,14 @@ public final class VfxNetwork {
                 VfxCommandPacket::encode,
                 VfxCommandPacket::decode,
                 VfxCommandPacket::handle,
+                Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
+        );
+        CHANNEL.registerMessage(
+                1,
+                VfxCameraCinematicPacket.class,
+                VfxCameraCinematicPacket::encode,
+                VfxCameraCinematicPacket::decode,
+                VfxCameraCinematicPacket::handle,
                 Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
         );
         registered = true;
