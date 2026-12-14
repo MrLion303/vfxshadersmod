@@ -14,6 +14,7 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfx disable blackhole_sky`: lo desactiva.
 - `/vfxmove empujon <jugadores>`: impulsa a los jugadores seleccionados hacia atrás y hacia arriba.
 - `/vfxcamara hombro [objetivos]`: alterna entre primera persona y una vista de tercera persona desplazada al hombro.
+- `/vfxcamara congelarjugador <objetivos>`: alterna el bloqueo del movimiento de los jugadores seleccionados sin detener las cámaras ni impedir girar la vista.
 - `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`: fija la cámara en una posición y orientación del mundo.
 - `/vfxcamara fijadesactivar <tiempo|false> [objetivos]`: devuelve la cámara a la vista normal del jugador.
 - `/vfxmove moonjump enable|disable <jugadores>`: activa o desactiva gravedad lunar por jugador.
@@ -67,6 +68,15 @@ Los comandos de cámara se ejecutan en el servidor y controlan la perspectiva lo
 ```
 
 Alterna entre primera persona y una vista de tercera persona situada detrás y a un lado de cada jugador destinatario. La transición dura 1.5 segundos y la posición se ajusta para evitar atravesar bloques. Ejecutar el comando otra vez devuelve a los jugadores seleccionados a primera persona.
+
+### Congelar el movimiento del jugador
+
+```text
+/vfxcamara congelarjugador @a
+/vfxcamara congelarjugador @p
+```
+
+Alterna el bloqueo del movimiento de los jugadores seleccionados. Al congelarlos, no pueden caminar, correr, saltar, agacharse para desplazarse ni caer por gravedad; también se detiene su velocidad actual. Pueden seguir girando la cámara con el ratón, mirar alrededor, usar chat e interactuar. Las cámaras de hombro, fijas y las cinemáticas continúan funcionando normalmente: congelar al jugador no congela la trayectoria de la cámara. Ejecuta el mismo comando otra vez sobre los mismos jugadores para devolverles el movimiento. El bloqueo se mantiene al reaparecer o cambiar de dimensión y se limpia al desconectarse.
 
 ### Cámara fija
 
@@ -123,7 +133,7 @@ Devuelve la cámara a la posición de los ojos del jugador y recupera su orienta
 /vfxcamara fijadesactivar false
 ```
 
-Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. También pueden ejecutarse desde bloques de comandos, salvo `grabar`, que debe ejecutarlo el jugador cuya posición y mirada se van a capturar. Las cámaras no cambian la posición real del jugador ni bloquean sus acciones. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
+Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. También pueden ejecutarse desde bloques de comandos, salvo `grabar`, que debe ejecutarlo el jugador cuya posición y mirada se van a capturar. Las cámaras no cambian la posición real del jugador ni bloquean sus acciones por sí mismas. `/vfxcamara congelarjugador` puede bloquear o restaurar el movimiento de forma independiente, sin detener las cámaras. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
 
 ## Efectos incluidos
 

@@ -35,6 +35,8 @@ public final class ClientVfxNetworkHandler {
 
         ClientVfxCatalog.registerDefaults();
         switch (packet.operation()) {
+            case VfxCommandPacket.PLAYER_FREEZE -> ClientPlayerMovementLock.setFrozen(
+                    "enable".equalsIgnoreCase(packet.option()));
             case VfxCommandPacket.PLAYER_EFFECT -> ClientPlayerMovementEffects.setEnabled(
                     packet.effect(), "enable".equalsIgnoreCase(packet.option()));
             case VfxCommandPacket.PLAYER_ANIMATION -> ClientPlayerVfxRenderer.setFlyingPose(

@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -40,9 +41,20 @@ public final class ClientVfxEvents {
     }
 
     @SubscribeEvent
+    public static void onMovementInputUpdate(MovementInputUpdateEvent event) {
+        if (event.getEntity() instanceof LocalPlayer && ClientPlayerMovementLock.isFrozen()) {
+            event.getInput().forwardImpulse = 0.0F;
+            event.getInput().leftImpulse = 0.0F;
+            event.getInput().jumping = false;
+            event.getInput().shiftKeyDown = false;
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof LocalPlayer player) {
             ClientPlayerMovementEffects.tick(player);
+            ClientPlayerMovementLock.tick(player);
         }
     }
 
@@ -88,6 +100,7 @@ public final class ClientVfxEvents {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientPlayerMovementLock.clear();
         ClientVfxEventEffects.clear();
         ClientPlayerVfxRenderer.clear();
         ClientVfxCameraController.reset();

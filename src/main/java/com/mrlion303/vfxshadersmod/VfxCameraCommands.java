@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -25,6 +27,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 
 /** Comandos de cámara globales: sin selector se aplican a todos los jugadores conectados. */
@@ -32,6 +36,8 @@ import java.util.UUID;
 public final class VfxCameraCommands {
     private static final float MAX_SECONDS = 30.0F;
     private static final Map<UUID, CameraMode> MODES = new HashMap<>();
+    private static final Set<UUID> FROZEN_PLAYERS = new HashSet<>();
+    private static final Map<UUID, Boolean> PREVIOUS_NO_GRAVITY = new HashMap<>();
 
     private VfxCameraCommands() {
     }
@@ -40,6 +46,9 @@ public final class VfxCameraCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("vfxcamara")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("congelarjugador")
+                        .then(Commands.argument("objetivos", EntityArgument.players())
+                                .executes(VfxCameraCommands::toggleFrozenPlayers)))
                 .then(Commands.literal("hombro")
                         .executes(ctx -> toggleShoulder(ctx, allPlayers(ctx)))
                         .then(Commands.argument("objetivos", EntityArgument.entities())
@@ -113,6 +122,98 @@ public final class VfxCameraCommands {
                     ? seconds : null;
         } catch (NumberFormatException ignored) {
             return null;
+        }
+    }
+
+    private static int toggleFrozenPlayers(CommandContext<CommandSourceStack> ctx) {
+        Collection<ServerPlayer> targets;
+        try {
+            targets = EntityArgument.getPlayers(ctx, "objetivos");
+        } catch (Exception exception) {
+            ctx.getSource().sendFailure(Component.literal("No se encontraron jugadores válidos."));
+            return 0;
+        }
+
+        int frozen = 0;
+        int unfrozen = 0;
+        for (ServerPlayer player : targets) {
+            UUID id = player.getUUID();
+            if (FROZEN_PLAYERS.remove(id)) {
+                boolean previousNoGravity = PREVIOUS_NO_GRAVITY.getOrDefault(id, false);
+                PREVIOUS_NO_GRAVITY.remove(id);
+                player.setNoGravity(previousNoGravity);
+                player.setDeltaMovement(Vec3.ZERO);
+                player.setSprinting(false);
+                player.connection.send(new ClientboundSetEntityMotionPacket(player));
+                sendFrozenState(player, false);
+                unfrozen++;
+            } else {
+                PREVIOUS_NO_GRAVITY.put(id, player.isNoGravity());
+                FROZEN_PLAYERS.add(id);
+                player.setNoGravity(true);
+                player.setDeltaMovement(Vec3.ZERO);
+                player.setSprinting(false);
+                player.fallDistance = 0.0F;
+                player.connection.send(new ClientboundSetEntityMotionPacket(player));
+                sendFrozenState(player, true);
+                frozen++;
+            }
+        }
+
+        if (frozen + unfrozen == 0) {
+            ctx.getSource().sendFailure(Component.literal("No se encontraron jugadores conectados."));
+            return 0;
+        }
+        String message = "Movimiento congelado para " + frozen + " y restaurado para " + unfrozen
+                + " jugadores. Ejecuta el comando otra vez para alternar el estado.";
+        ctx.getSource().sendSuccess(() -> Component.literal(message), true);
+        return frozen + unfrozen;
+    }
+
+    private static void sendFrozenState(ServerPlayer player, boolean frozen) {
+        VfxNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new VfxCommandPacket(
+                        VfxCommandPacket.PLAYER_FREEZE,
+                        "freeze",
+                        player.serverLevel().dimension().location(),
+                        0.0F,
+                        player.position(),
+                        frozen ? "enable" : "disable"
+                )
+        );
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                || player.level().isClientSide || !FROZEN_PLAYERS.contains(player.getUUID())) {
+            return;
+        }
+        if (!player.isNoGravity()) player.setNoGravity(true);
+        if (player.getDeltaMovement().lengthSqr() > 1.0E-8D) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.connection.send(new ClientboundSetEntityMotionPacket(player));
+        }
+        player.setSprinting(false);
+        player.fallDistance = 0.0F;
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && FROZEN_PLAYERS.contains(player.getUUID())) {
+            player.setNoGravity(true);
+            player.setDeltaMovement(Vec3.ZERO);
+            sendFrozenState(player, true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && FROZEN_PLAYERS.contains(player.getUUID())) {
+            player.setNoGravity(true);
+            player.setDeltaMovement(Vec3.ZERO);
+            sendFrozenState(player, true);
         }
     }
 
@@ -238,7 +339,10 @@ public final class VfxCameraCommands {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        MODES.remove(event.getEntity().getUUID());
+        UUID id = event.getEntity().getUUID();
+        MODES.remove(id);
+        FROZEN_PLAYERS.remove(id);
+        PREVIOUS_NO_GRAVITY.remove(id);
     }
 
     private static String fmt(double value) {
