@@ -38,6 +38,7 @@ public final class VfxCameraCommands {
     private static final Map<UUID, CameraMode> MODES = new HashMap<>();
     private static final Set<UUID> FROZEN_PLAYERS = new HashSet<>();
     private static final Map<UUID, Boolean> PREVIOUS_NO_GRAVITY = new HashMap<>();
+    private static final Map<UUID, LockedRotation> LOCKED_ROTATIONS = new HashMap<>();
 
     private VfxCameraCommands() {
     }
@@ -141,6 +142,7 @@ public final class VfxCameraCommands {
             if (FROZEN_PLAYERS.remove(id)) {
                 boolean previousNoGravity = PREVIOUS_NO_GRAVITY.getOrDefault(id, false);
                 PREVIOUS_NO_GRAVITY.remove(id);
+                LOCKED_ROTATIONS.remove(id);
                 player.setNoGravity(previousNoGravity);
                 player.setDeltaMovement(Vec3.ZERO);
                 player.setSprinting(false);
@@ -149,6 +151,7 @@ public final class VfxCameraCommands {
                 unfrozen++;
             } else {
                 PREVIOUS_NO_GRAVITY.put(id, player.isNoGravity());
+                LOCKED_ROTATIONS.put(id, new LockedRotation(player.getYRot(), player.getXRot()));
                 FROZEN_PLAYERS.add(id);
                 player.setNoGravity(true);
                 player.setDeltaMovement(Vec3.ZERO);
@@ -191,6 +194,12 @@ public final class VfxCameraCommands {
             return;
         }
         if (!player.isNoGravity()) player.setNoGravity(true);
+        LockedRotation rotation = LOCKED_ROTATIONS.get(player.getUUID());
+        if (rotation != null) {
+            player.setYRot(rotation.yaw());
+            player.setXRot(rotation.pitch());
+            player.setYHeadRot(rotation.yaw());
+        }
         if (player.getDeltaMovement().lengthSqr() > 1.0E-8D) {
             player.setDeltaMovement(Vec3.ZERO);
             player.connection.send(new ClientboundSetEntityMotionPacket(player));
@@ -343,6 +352,10 @@ public final class VfxCameraCommands {
         MODES.remove(id);
         FROZEN_PLAYERS.remove(id);
         PREVIOUS_NO_GRAVITY.remove(id);
+        LOCKED_ROTATIONS.remove(id);
+    }
+
+    private record LockedRotation(float yaw, float pitch) {
     }
 
     private static String fmt(double value) {

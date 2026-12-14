@@ -14,7 +14,7 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfx disable blackhole_sky`: lo desactiva.
 - `/vfxmove empujon <jugadores>`: impulsa a los jugadores seleccionados hacia atrás y hacia arriba.
 - `/vfxcamara hombro [objetivos]`: alterna entre primera persona y una vista de tercera persona desplazada al hombro.
-- `/vfxcamara congelarjugador <objetivos>`: alterna el bloqueo del movimiento de los jugadores seleccionados sin detener las cámaras ni impedir girar la vista.
+- `/vfxcamara congelarjugador <objetivos>`: alterna el bloqueo del movimiento y de la orientación manual de los jugadores seleccionados sin detener las cámaras ni las cinemáticas.
 - `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`: fija la cámara en una posición y orientación del mundo.
 - `/vfxcamara fijadesactivar <tiempo|false> [objetivos]`: devuelve la cámara a la vista normal del jugador.
 - `/vfxmove moonjump enable|disable <jugadores>`: activa o desactiva gravedad lunar por jugador.
@@ -76,7 +76,7 @@ Alterna entre primera persona y una vista de tercera persona situada detrás y a
 /vfxcamara congelarjugador @p
 ```
 
-Alterna el bloqueo del movimiento de los jugadores seleccionados. Al congelarlos, no pueden caminar, correr, saltar, agacharse para desplazarse ni caer por gravedad; también se detiene su velocidad actual. Pueden seguir girando la cámara con el ratón, mirar alrededor, usar chat e interactuar. Las cámaras de hombro, fijas y las cinemáticas continúan funcionando normalmente: congelar al jugador no congela la trayectoria de la cámara. Ejecuta el mismo comando otra vez sobre los mismos jugadores para devolverles el movimiento. El bloqueo se mantiene al reaparecer o cambiar de dimensión y se limpia al desconectarse.
+Alterna el bloqueo del movimiento de los jugadores seleccionados. Al congelarlos, no pueden caminar, correr, saltar, agacharse para desplazarse ni caer por gravedad; también se detiene su velocidad actual y se bloquea la orientación manual del jugador (ratón). Pueden seguir usando chat e interactuar. Las cámaras de hombro, fijas y las cinemáticas continúan funcionando normalmente: congelar al jugador no congela la trayectoria ni los movimientos propios de esas cámaras. Ejecuta el mismo comando otra vez sobre los mismos jugadores para devolverles el movimiento. El bloqueo se mantiene al reaparecer o cambiar de dimensión y se limpia al desconectarse.
 
 ### Cámara fija
 
