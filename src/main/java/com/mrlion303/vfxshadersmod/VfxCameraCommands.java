@@ -110,13 +110,23 @@ public final class VfxCameraCommands {
                                 .executes(ctx -> fix(ctx,
                                         EntityArgument.getEntities(ctx, "objetivos")))));
 
+        var numericSeconds = Commands.argument("segundos",
+                        FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
+                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
+                .then(Commands.argument("objetivos", EntityArgument.players())
+                        .executes(ctx -> fixAngles(ctx,
+                                EntityArgument.getPlayers(ctx, "objetivos"))));
+
+        var instantRotation = Commands.literal("false")
+                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
+                .then(Commands.argument("objetivos", EntityArgument.players())
+                        .executes(ctx -> fixAngles(ctx,
+                                EntityArgument.getPlayers(ctx, "objetivos"))));
+
         var numericRotation = Commands.argument("yaw", FloatArgumentType.floatArg())
                 .then(Commands.argument("pitch", FloatArgumentType.floatArg())
-                        .then(Commands.argument("tiempo", StringArgumentType.word())
-                                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
-                                .then(Commands.argument("objetivos", EntityArgument.entities())
-                                        .executes(ctx -> fixAngles(ctx,
-                                                EntityArgument.getEntities(ctx, "objetivos"))))));
+                        .then(numericSeconds)
+                        .then(instantRotation));
 
         return Commands.literal("fija")
                 .then(Commands.argument("posicion", Vec3Argument.vec3())
@@ -296,9 +306,12 @@ public final class VfxCameraCommands {
             return 0;
         }
 
+        Float seconds = ctx.getArguments().containsKey("segundos")
+                ? FloatArgumentType.getFloat(ctx, "segundos") : -1.0F;
+
         String option = Float.toString(yaw) + "," + Float.toString(pitch);
         String orientation = "con yaw " + fmt(yaw) + " y pitch " + fmt(pitch);
-        return fixWithCameraOption(ctx, targets, "fixed_angles", option, orientation);
+        return fixWithCameraOption(ctx, targets, "fixed_angles", option, orientation, seconds);
     }
 
     private static int fixWithCameraOption(
@@ -308,8 +321,18 @@ public final class VfxCameraCommands {
             String option,
             String orientation
     ) {
+        return fixWithCameraOption(ctx, targets, mode, option, orientation, transition(ctx));
+    }
+
+    private static int fixWithCameraOption(
+            CommandContext<CommandSourceStack> ctx,
+            Collection<? extends Entity> targets,
+            String mode,
+            String option,
+            String orientation,
+            Float seconds
+    ) {
         Vec3 position = Vec3Argument.getVec3(ctx, "posicion");
-        Float seconds = transition(ctx);
         if (seconds == null) {
             ctx.getSource().sendFailure(Component.literal("El tiempo debe ser false o un número entre 0 y 30 segundos."));
             return 0;
