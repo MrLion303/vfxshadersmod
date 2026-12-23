@@ -143,6 +143,7 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 /vfxcamara fija 100 75 -20 1.5 "abajo, sur"
 /vfxcamara fija 0 50 0 -500 19 1.5
 /vfxcamara fija 0 50 0 -500 19 false @p
+/vfxcamara fija -232.38 100.00 349.49 -90.25 -32.26 10 @a[tag=1]
 /vfxcamara fija 100 75 -20 false norte @p
 /vfxcamara fijadesactivar 1.2
 /vfxcamara fijadesactivar false @s
@@ -156,7 +157,7 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 ```
 
 - `/vfxcamara hombro [objetivos]` alterna entre primera persona y una vista de tercera persona situada detrás y a un lado del jugador, con transición suave. Una segunda ejecución devuelve la vista a primera persona. Si se omite el selector, se aplica a todos los jugadores conectados.
-- `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <tiempo|false> [objetivos]` coloca la cámara en esas coordenadas y aplica una rotación numérica en el mismo orden que `/tp`: primero yaw y después pitch. Acepta valores negativos y yaw fuera del rango de 0–360, como `-500 19`.
+- `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <segundos|false> [objetivos]` coloca la cámara en esas coordenadas y aplica una rotación numérica en el mismo orden que `/tp`: primero yaw y después pitch. Acepta valores negativos y yaw fuera del rango de 0–360, como `-500 19`. El valor numérico de segundos controla la duración de la transición; `0` o `false` la hacen instantánea. El selector puede ser, por ejemplo, `@a[tag=1]`.
 - También se conserva la sintaxis anterior `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`, con direcciones como `norte`, `arriba` o `"abajo, sur"`.
 - La cámara permanece en el punto indicado mientras los jugadores se mueven y sus avatares siguen visibles desde esa perspectiva en tercera persona. El tiempo se expresa en segundos, entre 0 y 30; `false` o `0` hacen el cambio instantáneo. Si se omite el selector, se aplica a todos los jugadores conectados.
 - `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` devuelve la cámara al jugador, con transición o de inmediato. La sintaxis se conserva; si se omite el selector, se aplica a todos los jugadores conectados.
