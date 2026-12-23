@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -94,10 +94,19 @@ jobs:
       - name: Compilar
         run: gradle build
 
-      - name: Guardar el JAR compilado
-        uses: actions/upload-artifact@v7
-        with:
-          name: vfxshadersmod-${{ github.sha }}
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publicar el JAR en una rama separada
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/vfxshadersmod-build
+          find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -exec cp {} /tmp/vfxshadersmod-build/ \;
+          test "$(find /tmp/vfxshadersmod-build -maxdepth 1 -name '*.jar' | wc -l)" -gt 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan compiled-build-output
+          git rm -rf .
+          mkdir -p output
+          cp /tmp/vfxshadersmod-build/*.jar output/
+          git add output/*.jar
+          git commit -m "Publica compilación"
+          git push --force origin HEAD:compiled-build-output
