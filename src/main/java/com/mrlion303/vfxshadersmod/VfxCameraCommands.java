@@ -25,7 +25,6 @@ import net.minecraftforge.network.PacketDistributor;
 
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -99,17 +98,6 @@ public final class VfxCameraCommands {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> fixedCameraCommand() {
-        var legacyDirection = Commands.argument("tiempo", StringArgumentType.word())
-                .then(Commands.argument("direccion", StringArgumentType.string())
-                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                List.of("arriba", "abajo", "norte", "sur", "este", "oeste",
-                                        "noreste", "noroeste", "sureste", "suroeste",
-                                        "abajo,sur", "arriba,norte"), builder))
-                        .executes(ctx -> fix(ctx, allPlayers(ctx)))
-                        .then(Commands.argument("objetivos", EntityArgument.entities())
-                                .executes(ctx -> fix(ctx,
-                                        EntityArgument.getEntities(ctx, "objetivos")))));
-
         var numericSeconds = Commands.argument("segundos",
                         FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
                 .executes(ctx -> fixAngles(ctx, allPlayers(ctx),
@@ -132,7 +120,6 @@ public final class VfxCameraCommands {
 
         return Commands.literal("fija")
                 .then(Commands.argument("posicion", Vec3Argument.vec3())
-                        .then(legacyDirection)
                         .then(numericRotation));
     }
 
@@ -285,16 +272,6 @@ public final class VfxCameraCommands {
                 + (count == 1 ? " jugador." : " jugadores.");
         ctx.getSource().sendSuccess(() -> Component.literal(message), true);
         return count;
-    }
-
-    private static int fix(CommandContext<CommandSourceStack> ctx, Collection<? extends Entity> targets) {
-        String direction = StringArgumentType.getString(ctx, "direccion");
-        if (VfxCameraDirection.parse(direction).isEmpty()) {
-            ctx.getSource().sendFailure(Component.literal(
-                    "Dirección inválida. Usa arriba, abajo, un rumbo cardinal o una combinación como abajo, sur."));
-            return 0;
-        }
-        return fixWithCameraOption(ctx, targets, "fixed", direction, "mirando hacia " + direction);
     }
 
     private static int fixAngles(
