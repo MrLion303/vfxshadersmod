@@ -15,7 +15,8 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfxmove empujon <jugadores>`: impulsa a los jugadores seleccionados hacia atrás y hacia arriba.
 - `/vfxcamara hombro [objetivos]`: alterna entre primera persona y una vista de tercera persona desplazada al hombro.
 - `/vfxcamara congelarjugador <objetivos>`: alterna el bloqueo del movimiento y de la orientación manual de los jugadores seleccionados sin detener las cámaras ni las cinemáticas.
-- `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`: fija la cámara en una posición y orientación del mundo.
+- `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <tiempo|false> [objetivos]`: fija la cámara con rotación numérica compatible con `/tp`.
+- `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`: conserva la orientación por direcciones en español.
 - `/vfxcamara fijadesactivar <tiempo|false> [objetivos]`: devuelve la cámara a la vista normal del jugador.
 - `/vfxmove moonjump enable|disable <jugadores>`: activa o desactiva gravedad lunar por jugador.
 - `/vfxmove waterwalk enable|disable <jugadores>` (también `caminar_agua`): permite caminar por la superficie del agua.
@@ -81,11 +82,13 @@ Alterna el bloqueo del movimiento de los jugadores seleccionados. Al congelarlos
 ### Cámara fija
 
 ```text
+/vfxcamara fija <x> <y> <z> <yaw> <pitch> <tiempo|false>
+/vfxcamara fija <x> <y> <z> <yaw> <pitch> <tiempo|false> @a
 /vfxcamara fija <x> <y> <z> <tiempo|false> <dirección>
 /vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> @a
 ```
 
-Coloca la cámara en las coordenadas indicadas y la mantiene allí mientras los jugadores se mueven. La orientación también queda fijada, por lo que mover el ratón no gira la vista. Los jugadores se dibujan desde esa perspectiva en tercera persona y pueden seguir caminando y realizando acciones.
+La cámara admite dos formatos de orientación. El formato numérico sigue el orden de `/tp`: `<yaw> <pitch>`, por ejemplo `/vfxcamara fija 0 50 0 -500 19 1.5`. También se conserva el formato anterior con una dirección como `norte` o `"abajo, sur"`. En ambos casos, la cámara permanece en las coordenadas indicadas mientras los jugadores se mueven; mover el ratón no cambia su orientación. Los jugadores se dibujan desde esa perspectiva en tercera persona y pueden seguir caminando y realizando acciones.
 
 - Las coordenadas aceptan valores absolutos o relativos con `~`; las coordenadas se calculan desde quien ejecuta el comando.
 - `tiempo` es la duración de la transición en segundos: admite valores entre `0` y `30`.
@@ -125,6 +128,7 @@ Devuelve la cámara a la posición de los ojos del jugador y recupera su orienta
 ```text
 /vfxcamara hombro
 /vfxcamara fija 100 75 -20 1.5 "abajo, sur"
+/vfxcamara fija 0 50 0 -500 19 1.5
 /vfxcamara fija ~ ~5 ~ false norte @p
 /vfxcamara fijadesactivar false
 /vfxcamara fija-simulado create recorrido

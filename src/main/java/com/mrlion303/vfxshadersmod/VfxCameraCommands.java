@@ -2,6 +2,7 @@ package com.mrlion303.vfxshadersmod;
 
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mrlion303.vfxshadersmod.network.VfxCommandPacket;
 import com.mrlion303.vfxshadersmod.network.VfxNetwork;
@@ -54,18 +55,7 @@ public final class VfxCameraCommands {
                         .executes(ctx -> toggleShoulder(ctx, allPlayers(ctx)))
                         .then(Commands.argument("objetivos", EntityArgument.entities())
                                 .executes(ctx -> toggleShoulder(ctx, EntityArgument.getEntities(ctx, "objetivos")))))
-                .then(Commands.literal("fija")
-                        .then(Commands.argument("posicion", Vec3Argument.vec3())
-                                .then(Commands.argument("tiempo", StringArgumentType.word())
-                                        .then(Commands.argument("direccion", StringArgumentType.string())
-                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                        List.of("arriba", "abajo", "norte", "sur", "este", "oeste",
-                                                                "noreste", "noroeste", "sureste", "suroeste",
-                                                                "abajo,sur", "arriba,norte"), builder))
-                                                .executes(ctx -> fix(ctx, allPlayers(ctx)))
-                                                .then(Commands.argument("objetivos", EntityArgument.entities())
-                                                        .executes(ctx -> fix(ctx,
-                                                                EntityArgument.getEntities(ctx, "objetivos"))))))))
+                .then(fixedCameraCommand())
                 .then(Commands.literal("fijadesactivar")
                         .then(Commands.argument("tiempo", StringArgumentType.word())
                                 .executes(ctx -> deactivate(ctx, allPlayers(ctx)))
@@ -106,6 +96,32 @@ public final class VfxCameraCommands {
                                                 .executes(ctx -> VfxCameraCinematics.play(
                                                         ctx, allPlayers(ctx),
                                                         FloatArgumentType.getFloat(ctx, "fade_in"))))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> fixedCameraCommand() {
+        var legacyDirection = Commands.argument("tiempo", StringArgumentType.word())
+                .then(Commands.argument("direccion", StringArgumentType.string())
+                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                List.of("arriba", "abajo", "norte", "sur", "este", "oeste",
+                                        "noreste", "noroeste", "sureste", "suroeste",
+                                        "abajo,sur", "arriba,norte"), builder))
+                        .executes(ctx -> fix(ctx, allPlayers(ctx)))
+                        .then(Commands.argument("objetivos", EntityArgument.entities())
+                                .executes(ctx -> fix(ctx,
+                                        EntityArgument.getEntities(ctx, "objetivos")))));
+
+        var numericRotation = Commands.argument("yaw", FloatArgumentType.floatArg())
+                .then(Commands.argument("pitch", FloatArgumentType.floatArg())
+                        .then(Commands.argument("tiempo", StringArgumentType.word())
+                                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
+                                .then(Commands.argument("objetivos", EntityArgument.entities())
+                                        .executes(ctx -> fixAngles(ctx,
+                                                EntityArgument.getEntities(ctx, "objetivos"))))));
+
+        return Commands.literal("fija")
+                .then(Commands.argument("posicion", Vec3Argument.vec3())
+                        .then(legacyDirection)
+                        .then(numericRotation));
     }
 
     private static Collection<? extends Entity> allPlayers(CommandContext<CommandSourceStack> context) {
@@ -260,14 +276,39 @@ public final class VfxCameraCommands {
     }
 
     private static int fix(CommandContext<CommandSourceStack> ctx, Collection<? extends Entity> targets) {
-        Vec3 position = Vec3Argument.getVec3(ctx, "posicion");
         String direction = StringArgumentType.getString(ctx, "direccion");
         if (VfxCameraDirection.parse(direction).isEmpty()) {
             ctx.getSource().sendFailure(Component.literal(
-                    "Dirección inválida. Usa arriba, abajo, un rumbo cardinal o una combinación como \"abajo, sur\"."));
+                    "Dirección inválida. Usa arriba, abajo, un rumbo cardinal o una combinación como abajo, sur."));
+            return 0;
+        }
+        return fixWithCameraOption(ctx, targets, "fixed", direction, "mirando hacia " + direction);
+    }
+
+    private static int fixAngles(
+            CommandContext<CommandSourceStack> ctx,
+            Collection<? extends Entity> targets
+    ) {
+        float yaw = FloatArgumentType.getFloat(ctx, "yaw");
+        float pitch = FloatArgumentType.getFloat(ctx, "pitch");
+        if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+            ctx.getSource().sendFailure(Component.literal("La rotación debe contener dos números válidos (yaw y pitch)."));
             return 0;
         }
 
+        String option = Float.toString(yaw) + "," + Float.toString(pitch);
+        String orientation = "con yaw " + fmt(yaw) + " y pitch " + fmt(pitch);
+        return fixWithCameraOption(ctx, targets, "fixed_angles", option, orientation);
+    }
+
+    private static int fixWithCameraOption(
+            CommandContext<CommandSourceStack> ctx,
+            Collection<? extends Entity> targets,
+            String mode,
+            String option,
+            String orientation
+    ) {
+        Vec3 position = Vec3Argument.getVec3(ctx, "posicion");
         Float seconds = transition(ctx);
         if (seconds == null) {
             ctx.getSource().sendFailure(Component.literal("El tiempo debe ser false o un número entre 0 y 30 segundos."));
@@ -280,7 +321,7 @@ public final class VfxCameraCommands {
                 continue;
             }
             MODES.put(player.getUUID(), CameraMode.FIXED);
-            send(player, "fixed", seconds, position, direction);
+            send(player, mode, seconds, position, option);
             count++;
         }
 
@@ -292,7 +333,7 @@ public final class VfxCameraCommands {
         String timing = seconds < 0.0F || seconds == 0.0F
                 ? "instantáneamente" : "en " + seconds + " segundos";
         String message = "Cámara fijada en (" + fmt(position.x) + ", " + fmt(position.y) + ", " + fmt(position.z)
-                + "), mirando hacia " + direction + ", " + timing + ". Jugadores: " + count + ".";
+                + "), " + orientation + ", " + timing + ". Jugadores: " + count + ".";
         ctx.getSource().sendSuccess(() -> Component.literal(message), true);
         return count;
     }

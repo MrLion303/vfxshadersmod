@@ -78,10 +78,26 @@ public final class ClientVfxNetworkHandler {
             case "shoulder" -> ClientVfxCameraController.shoulder(packet.diameter());
             case "fixed" -> ClientVfxCameraController.fixed(
                     packet.position(), packet.diameter(), packet.option());
+            case "fixed_angles" -> applyNumericFixedCamera(packet);
             case "return" -> ClientVfxCameraController.returnToPlayer(packet.diameter());
             default -> {
                 // Ignora modos de cámara desconocidos por compatibilidad.
             }
+        }
+    }
+
+    private static void applyNumericFixedCamera(VfxCommandPacket packet) {
+        String[] rotation = packet.option().split(",", -1);
+        if (rotation.length != 2) return;
+
+        try {
+            float yaw = Float.parseFloat(rotation[0]);
+            float pitch = Float.parseFloat(rotation[1]);
+            if (Float.isFinite(yaw) && Float.isFinite(pitch)) {
+                ClientVfxCameraController.fixed(packet.position(), packet.diameter(), yaw, pitch);
+            }
+        } catch (NumberFormatException ignored) {
+            // Ignora paquetes con una rotación numérica mal formada.
         }
     }
 

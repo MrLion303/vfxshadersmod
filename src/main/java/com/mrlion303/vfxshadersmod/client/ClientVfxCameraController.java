@@ -76,25 +76,33 @@ public final class ClientVfxCameraController {
     }
 
     public static void fixed(Vec3 position, float seconds, String direction) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null || mc.level == null) return;
         var angles = VfxCameraDirection.parse(direction);
         if (angles.isEmpty()) return;
+        fixed(position, seconds, angles.get().yaw(), angles.get().pitch());
+    }
+
+    /** Fija la cámara usando yaw y pitch numéricos, en el mismo orden que /tp. */
+    public static void fixed(Vec3 position, float seconds, float yaw, float pitch) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null
+                || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+            return;
+        }
 
         Vec3 current = currentPosition(player);
-        float yaw = currentYaw(player);
-        float pitch = currentPitch(player);
+        float currentYaw = currentYaw(player);
+        float currentPitch = currentPitch(player);
         clearSimulated();
         returningFromShoulder = false;
         fixedPosition = position;
-        fixedYaw = angles.get().yaw();
-        fixedPitch = angles.get().pitch();
+        fixedYaw = yaw;
+        fixedPitch = pitch;
         mode = Mode.FIXED;
         // Igual que la cámara fija, el modo simulado debe dejar visible el avatar
         // local desde la posición remota de la cámara.
         activateDetachedCamera(mc, player);
-        beginTransition(current, yaw, pitch, seconds);
+        beginTransition(current, currentYaw, currentPitch, seconds);
     }
 
     /** Reproduce una trayectoria grabada y deja la vista detenida en su última muestra. */
