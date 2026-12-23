@@ -94,6 +94,14 @@ jobs:
       - name: Compilar
         run: gradle build
 
+      - name: Subir JAR como artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: vfxshadersmod-0.1.0-dev
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Publicar el JAR en una rama separada
         shell: bash
         run: |
