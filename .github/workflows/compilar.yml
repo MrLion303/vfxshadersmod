@@ -104,7 +104,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan compiled-build-output
-          git rm -rf .
+          git clean -fdx
           mkdir -p output
           cp /tmp/vfxshadersmod-build/*.jar output/
           git add output/*.jar
