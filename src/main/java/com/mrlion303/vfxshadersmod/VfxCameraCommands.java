@@ -112,16 +112,18 @@ public final class VfxCameraCommands {
 
         var numericSeconds = Commands.argument("segundos",
                         FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
-                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
+                .executes(ctx -> fixAngles(ctx, allPlayers(ctx),
+                        FloatArgumentType.getFloat(ctx, "segundos")))
                 .then(Commands.argument("objetivos", EntityArgument.players())
                         .executes(ctx -> fixAngles(ctx,
-                                EntityArgument.getPlayers(ctx, "objetivos"))));
+                                EntityArgument.getPlayers(ctx, "objetivos"),
+                                FloatArgumentType.getFloat(ctx, "segundos"))));
 
         var instantRotation = Commands.literal("false")
-                .executes(ctx -> fixAngles(ctx, allPlayers(ctx)))
+                .executes(ctx -> fixAngles(ctx, allPlayers(ctx), -1.0F))
                 .then(Commands.argument("objetivos", EntityArgument.players())
                         .executes(ctx -> fixAngles(ctx,
-                                EntityArgument.getPlayers(ctx, "objetivos"))));
+                                EntityArgument.getPlayers(ctx, "objetivos"), -1.0F)));
 
         var numericRotation = Commands.argument("yaw", FloatArgumentType.floatArg())
                 .then(Commands.argument("pitch", FloatArgumentType.floatArg())
@@ -297,7 +299,8 @@ public final class VfxCameraCommands {
 
     private static int fixAngles(
             CommandContext<CommandSourceStack> ctx,
-            Collection<? extends Entity> targets
+            Collection<? extends Entity> targets,
+            float seconds
     ) {
         float yaw = FloatArgumentType.getFloat(ctx, "yaw");
         float pitch = FloatArgumentType.getFloat(ctx, "pitch");
@@ -305,9 +308,6 @@ public final class VfxCameraCommands {
             ctx.getSource().sendFailure(Component.literal("La rotación debe contener dos números válidos (yaw y pitch)."));
             return 0;
         }
-
-        Float seconds = ctx.getArguments().containsKey("segundos")
-                ? FloatArgumentType.getFloat(ctx, "segundos") : -1.0F;
 
         String option = Float.toString(yaw) + "," + Float.toString(pitch);
         String orientation = "con yaw " + fmt(yaw) + " y pitch " + fmt(pitch);
