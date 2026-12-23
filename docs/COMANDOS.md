@@ -140,11 +140,9 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 ```text
 /vfxcamara hombro
 /vfxcamara hombro @a
-/vfxcamara fija 100 75 -20 1.5 "abajo, sur"
 /vfxcamara fija 0 50 0 -500 19 1.5
 /vfxcamara fija 0 50 0 -500 19 false @p
 /vfxcamara fija -232.38 100.00 349.49 -90.25 -32.26 10 @a[tag=1]
-/vfxcamara fija 100 75 -20 false norte @p
 /vfxcamara fijadesactivar 1.2
 /vfxcamara fijadesactivar false @s
 /vfxcamara fija-simulado create recorrido
@@ -157,11 +155,9 @@ Colores básicos aceptados: `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amari
 ```
 
 - `/vfxcamara hombro [objetivos]` alterna entre primera persona y una vista de tercera persona situada detrás y a un lado del jugador, con transición suave. Una segunda ejecución devuelve la vista a primera persona. Si se omite el selector, se aplica a todos los jugadores conectados.
-- `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <segundos|false> [objetivos]` coloca la cámara en esas coordenadas y aplica una rotación numérica en el mismo orden que `/tp`: primero yaw y después pitch. Acepta valores negativos y yaw fuera del rango de 0–360, como `-500 19`. El valor numérico de segundos controla la duración de la transición; `0` o `false` la hacen instantánea. El selector puede ser, por ejemplo, `@a[tag=1]`.
-- También se conserva la sintaxis anterior `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]`, con direcciones como `norte`, `arriba` o `"abajo, sur"`.
-- La cámara permanece en el punto indicado mientras los jugadores se mueven y sus avatares siguen visibles desde esa perspectiva en tercera persona. El tiempo se expresa en segundos, entre 0 y 30; `false` o `0` hacen el cambio instantáneo. Si se omite el selector, se aplica a todos los jugadores conectados.
-- `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` devuelve la cámara al jugador, con transición o de inmediato. La sintaxis se conserva; si se omite el selector, se aplica a todos los jugadores conectados.
-- Direcciones válidas: `arriba`, `abajo`, los ocho rumbos de brújula y combinaciones con arriba/abajo. Por ejemplo, `"abajo, sur"` mira en diagonal hacia abajo y al sur. Las direcciones con espacios deben escribirse entre comillas.
+- `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <segundos|false> [objetivos]` coloca la cámara en esas coordenadas y aplica la rotación numérica en el mismo orden que `/tp`: primero yaw y después pitch. Los tres primeros valores son la posición; yaw y pitch determinan hacia dónde mira. Acepta valores negativos y yaw fuera del rango de 0–360. El valor numérico de segundos (de 0 a 30) controla cuánto tarda la transición; `0` o `false` la hacen instantánea. El selector puede ser, por ejemplo, `@a[tag=1]`. Esta variante usa exclusivamente yaw y pitch numéricos; ya no acepta direcciones de texto.
+- La cámara permanece en el punto indicado mientras los jugadores se mueven y sus avatares siguen visibles desde esa perspectiva en tercera persona. Si se omite el selector, se aplica a todos los jugadores conectados.
+- `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` devuelve la cámara al jugador, con transición o de inmediato. Si se omite el selector, se aplica a todos los jugadores conectados.
 - `/vfxonce confeti <x> <y> <z>` usa un cono de emisión Photon que dispara el confeti hacia arriba; la gravedad hace que pierda altura y caiga de forma natural. La ráfaga y la caída permanecen visibles varios segundos.
 - `/vfxonce llamas <x> <y> <z>` dispara una columna de chispas cálidas en un cono estrecho, con estelas y bloom, como un cañón pirotécnico de concierto. Es un efecto de partículas, no fuego colocado en el mundo.
 - `/vfxonce punto_cero <x> <y> <z>` libera una descarga blanca y celeste de gran escala. Photon crea ondas que se expanden en varias direcciones, arcos luminosos y rayos radiales con estelas. El efecto es exclusivamente visual y se limpia automáticamente.
