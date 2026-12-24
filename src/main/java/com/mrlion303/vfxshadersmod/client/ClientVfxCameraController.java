@@ -205,14 +205,18 @@ public final class ClientVfxCameraController {
                 return;
             }
             case SHOULDER -> {
-                // La transición se calcula en el espacio local del jugador, no entre
-                // dos coordenadas mundiales. Así acompaña sus desplazamientos y giros.
+                // La transición parte de la última pose real de la cámara, incluso
+                // cuando venía de una cámara fija remota. Después sigue al jugador
+                // hasta la posición dinámica de hombro sin pasar por sus ojos.
                 float t = transitionProgress(event.getPartialTick());
-                appliedYaw = player.getYRot();
-                appliedPitch = player.getXRot();
-                Vec3 eye = player.getEyePosition();
-                Vec3 target = shoulderPosition(player, appliedYaw, appliedPitch);
-                appliedPosition = transitionTicks > 0 ? eye.lerp(target, t) : target;
+                float targetYaw = player.getYRot();
+                float targetPitch = player.getXRot();
+                Vec3 target = shoulderPosition(player, targetYaw, targetPitch);
+                appliedPosition = transitionTicks > 0
+                        ? transitionStartPosition.lerp(target, t)
+                        : target;
+                appliedYaw = Mth.rotLerp(t, transitionStartYaw, targetYaw);
+                appliedPitch = Mth.lerp(t, transitionStartPitch, targetPitch);
                 if (transitionTicks > 0 && t >= 1.0F) clearTransition();
             }
             case FIXED -> {
