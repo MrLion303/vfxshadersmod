@@ -113,6 +113,8 @@ Los efectos aparecen en los clientes de la misma dimensión que los jugadores se
 
 `/vfxonce scan <x> <y> <z> <color>` inicia un aro de escaneo desde las coordenadas indicadas. El aro se adapta al relieve del terreno cargado y termina solo; no hace falta ejecutar otro comando para detenerlo.
 
+`/vfxonce scan_portal <x> <y> <z> <color>` es una copia del escaneo normal, con la misma expansión, apariencia, duración y colores, pero permanece a la altura Y indicada en el comando en lugar de seguir la altura de los bloques.
+
 `/vfxonce punto_cero <x> <y> <z>` genera una descarga cósmica gigantesca en las coordenadas indicadas. Incluye una envolvente esférica, tres frentes de onda en planos distintos, un halo circular celeste de baja opacidad y filamentos radiales azulados con estelas largas y bloom. Todas las partículas se desvanecen progresivamente antes de que Photon limpie el efecto; no rompe bloques, no hace daño ni impulsa jugadores.
 
 `/vfxonce confeti_celeste <x> <y> <z>` dispara el mismo cañón de confeti de `/vfxonce confeti`, con idénticos parámetros de emisión, tamaño, velocidad, gravedad y rebote, pero en una paleta de tonos celestes.
