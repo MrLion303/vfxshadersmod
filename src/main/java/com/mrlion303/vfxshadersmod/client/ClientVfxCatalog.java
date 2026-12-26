@@ -7,6 +7,7 @@ import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.FallingStarsEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
+import com.mrlion303.vfxshadersmod.client.effect.TerrainScanPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
 import com.mrlion303.vfxshadersmod.client.effect.SkyPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.DemoOrbitEffect;
@@ -124,6 +125,13 @@ public final class ClientVfxCatalog {
                 "Un aro de escaneo de un solo uso se expande sobre la superficie de los bloques.",
                 VfxEffectCategory.PARTICLE_SYSTEM,
                 TerrainScanEffect::new
+        );
+        EffectRegistry.register(
+                TerrainScanPortalEffect.ID,
+                "Escaneo de portal",
+                "Un aro de escaneo de un solo uso se expande manteniendo fija la altura de ejecución.",
+                VfxEffectCategory.PARTICLE_SYSTEM,
+                TerrainScanPortalEffect::new
         );
         EffectRegistry.register(
                 TrampolineWaveEffect.ID,
