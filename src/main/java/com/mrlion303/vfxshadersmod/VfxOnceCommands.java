@@ -51,6 +51,13 @@ public final class VfxOnceCommands {
                                                 net.minecraft.commands.SharedSuggestionProvider.suggest(
                                                         VfxColors.names(), builder))
                                         .executes(VfxOnceCommands::scan))))
+                .then(Commands.literal("scan_portal")
+                        .then(Commands.argument("position", Vec3Argument.vec3())
+                                .then(Commands.argument("color", StringArgumentType.word())
+                                        .suggests((context, builder) ->
+                                                net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                        VfxColors.names(), builder))
+                                        .executes(VfxOnceCommands::scanPortal))))
                 .then(Commands.literal("trampolin")
                         .then(Commands.argument("posicion", Vec3Argument.vec3())
                                 .executes(VfxOnceCommands::trampolineDefault)
@@ -97,6 +104,14 @@ public final class VfxOnceCommands {
     }
 
     private static int scan(CommandContext<CommandSourceStack> context) {
+        return scan(context, "scan");
+    }
+
+    private static int scanPortal(CommandContext<CommandSourceStack> context) {
+        return scan(context, "scan_portal");
+    }
+
+    private static int scan(CommandContext<CommandSourceStack> context, String effect) {
         String colorName = StringArgumentType.getString(context, "color");
         if (VfxColors.parse(colorName) == null) {
             context.getSource().sendFailure(Component.literal("Color inválido. " + VfxColors.describeOptions()));
@@ -107,14 +122,15 @@ public final class VfxOnceCommands {
         ServerLevel level = context.getSource().getLevel();
         VfxNetwork.sendToDimension(level, new VfxCommandPacket(
                 VfxCommandPacket.SCAN_ONCE,
-                "scan",
+                effect,
                 level.dimension().location(),
                 0.0F,
                 position,
                 colorName
         ));
+        String label = "scan_portal".equals(effect) ? "Escaneo de portal" : "Escaneo";
         context.getSource().sendSuccess(() -> Component.literal(
-                "Escaneo iniciado desde (" + fmt(position.x) + ", " + fmt(position.y) + ", "
+                label + " iniciado desde (" + fmt(position.x) + ", " + fmt(position.y) + ", "
                         + fmt(position.z) + ") en color " + colorName + "."), true);
         return 1;
     }
