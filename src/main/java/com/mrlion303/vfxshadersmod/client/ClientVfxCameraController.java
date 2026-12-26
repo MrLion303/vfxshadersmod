@@ -205,13 +205,14 @@ public final class ClientVfxCameraController {
                 return;
             }
             case SHOULDER -> {
-                // La transición parte de la última pose real de la cámara, incluso
-                // cuando venía de una cámara fija remota. Después sigue al jugador
-                // hasta la posición dinámica de hombro sin pasar por sus ojos.
+                // La posición y la rotación se interpolan con el mismo partial tick
+                // que usa Minecraft al renderizar al jugador. Sin esto, la cámara
+                // solo se actualiza al ritmo de los ticks (20 veces por segundo).
+                float partialTick = (float) event.getPartialTick();
                 float t = transitionProgress(event.getPartialTick());
-                float targetYaw = player.getYRot();
-                float targetPitch = player.getXRot();
-                Vec3 target = shoulderPosition(player, targetYaw, targetPitch);
+                float targetYaw = player.getViewYRot(partialTick);
+                float targetPitch = player.getViewXRot(partialTick);
+                Vec3 target = shoulderPosition(player, targetYaw, targetPitch, partialTick);
                 appliedPosition = transitionTicks > 0
                         ? transitionStartPosition.lerp(target, t)
                         : target;
@@ -255,17 +256,20 @@ public final class ClientVfxCameraController {
             }
             case RETURNING -> {
                 float t = transitionProgress(event.getPartialTick());
-                appliedYaw = player.getYRot();
-                appliedPitch = player.getXRot();
                 if (returningFromShoulder) {
-                    // En el regreso desde hombro se recorre el mismo desplazamiento
-                    // dinámico en sentido inverso, siguiendo siempre la cabeza.
-                    Vec3 eye = player.getEyePosition();
-                    Vec3 shoulder = shoulderPosition(player, appliedYaw, appliedPitch);
+                    // El regreso desde hombro usa también la pose interpolada del
+                    // jugador para no introducir un salto al caminar durante la vuelta.
+                    float partialTick = (float) event.getPartialTick();
+                    appliedYaw = player.getViewYRot(partialTick);
+                    appliedPitch = player.getViewXRot(partialTick);
+                    Vec3 eye = player.getEyePosition(partialTick);
+                    Vec3 shoulder = shoulderPosition(player, appliedYaw, appliedPitch, partialTick);
                     appliedPosition = transitionTicks > 0
                             ? eye.lerp(shoulder, 1.0F - t)
                             : eye;
                 } else {
+                    appliedYaw = player.getYRot();
+                    appliedPitch = player.getXRot();
                     appliedPosition = transitionTicks > 0
                             ? transitionStartPosition.lerp(player.getEyePosition(), t)
                             : player.getEyePosition();
@@ -337,20 +341,24 @@ public final class ClientVfxCameraController {
         return hasCameraSample && mode != Mode.NONE ? lastCameraPitch : player.getXRot();
     }
 
-    private static Vec3 shoulderPosition(LocalPlayer player, float yaw, float pitch) {
+    private static Vec3 shoulderPosition(
+            LocalPlayer player,
+            float yaw,
+            float pitch,
+            float partialTick
+    ) {
+        Vec3 eye = player.getEyePosition(partialTick);
         Vec3 forward = Vec3.directionFromRotation(pitch, yaw).normalize();
         Vec3 horizontalForward = Vec3.directionFromRotation(0.0F, yaw).normalize();
         // En Minecraft yaw=0 mira al sur (+Z); el vector de la derecha apunta hacia -X.
         Vec3 right = new Vec3(-horizontalForward.z, 0.0D, horizontalForward.x);
-        Vec3 target = player.getEyePosition()
-                .subtract(forward.scale(SHOULDER_BACK))
+        Vec3 target = eye.subtract(forward.scale(SHOULDER_BACK))
                 .add(right.scale(SHOULDER_SIDE))
                 .add(0.0D, SHOULDER_UP, 0.0D);
-        return clipCameraToBlocks(player, target);
+        return clipCameraToBlocks(player, eye, target);
     }
 
-    private static Vec3 clipCameraToBlocks(LocalPlayer player, Vec3 target) {
-        Vec3 eye = player.getEyePosition();
+    private static Vec3 clipCameraToBlocks(LocalPlayer player, Vec3 eye, Vec3 target) {
         Vec3 offset = target.subtract(eye);
         if (offset.lengthSqr() < 1.0E-6D) return target;
         var hit = player.level().clip(new ClipContext(
