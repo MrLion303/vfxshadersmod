@@ -6,6 +6,7 @@ import com.mrlion303.vfxshadersmod.client.effect.BlackHolePlacement;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
+import com.mrlion303.vfxshadersmod.client.effect.TerrainScanPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
 import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
 import com.mrlion303.vfxshadersmod.core.effect.EffectId;
@@ -56,9 +57,21 @@ public final class ClientVfxNetworkHandler {
             case VfxCommandPacket.ENABLE_CONFIGURED -> configureAndEnable(packet);
             case VfxCommandPacket.SCAN_ONCE -> {
                 int color = VfxColors.parseOrDefault(packet.option(), 0x3478FF);
-                TerrainScanEffect.configure(packet.position(), color);
-                ClientVfxManager.disable(TerrainScanEffect.ID);
-                ClientVfxManager.enable(TerrainScanEffect.ID);
+                switch (packet.effect()) {
+                    case "scan" -> {
+                        TerrainScanEffect.configure(packet.position(), color);
+                        ClientVfxManager.disable(TerrainScanEffect.ID);
+                        ClientVfxManager.enable(TerrainScanEffect.ID);
+                    }
+                    case "scan_portal" -> {
+                        TerrainScanPortalEffect.configure(packet.position(), color);
+                        ClientVfxManager.disable(TerrainScanPortalEffect.ID);
+                        ClientVfxManager.enable(TerrainScanPortalEffect.ID);
+                    }
+                    default -> {
+                        // Ignora variantes de escaneo desconocidas.
+                    }
+                }
             }
             case VfxCommandPacket.TRAMPOLIN_ONCE -> startTrampolineWave(packet);
             case VfxCommandPacket.PHOTON_ONCE ->
