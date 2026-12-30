@@ -57,6 +57,99 @@ Ejemplos de bloque de comandos:
 /vfxmove empujon @a
 ```
 
+
+## Catálogo completo de VFX por comando
+
+Esta sección separa los efectos del catálogo global, los efectos de un solo uso, los efectos ligados a jugadores y las acciones de movimiento. No todos se activan con `/vfx enable`: algunos tienen comandos propios.
+
+### 1. Catálogo global: `/vfx`
+
+Usa `/vfx list` para consultar los efectos registrados. Los efectos globales se activan y desactivan con `/vfx enable <efecto>` y `/vfx disable <efecto>`, salvo los que necesitan parámetros de posición o color.
+
+| Identificador | Comando de activación | Qué hace |
+|---|---|---|
+| `demo_orbit` | `/vfx enable demo_orbit` | Anillos orbitales de demostración alrededor del jugador local. |
+| `music_horizon_bars` | `/vfx enable music_horizon_bars` | Barras geométricas de neón alrededor del horizonte. |
+| `music_sync_bars` | `/vfx enable music_sync_bars` | Barras que reaccionan al inicio de sonidos reproducidos en el cliente local. |
+| `rainbow_aurora` | `/vfx enable rainbow_aurora` | Aurora arcoíris clásica con cortinas geométricas ondulantes. |
+| `rainbow_aurora_photon` | `/vfx enable rainbow_aurora_photon` | Variante independiente de aurora con bandas orbitales, bloom y estelas Photon. |
+| `rainbow_sky` | `/vfx enable rainbow_sky` | Cúpula celeste que cambia uniformemente entre los colores del arcoíris; no recolorea las nubes. |
+| `blackhole` | `/vfx enable blackhole <tamaño> <x> <y> <z>` | Agujero negro colocado en el mundo, con horizonte 3D y disco de acreción. En servidor aplica atracción suave a entidades cercanas. |
+| `blackhole_sky` | `/vfx enable blackhole_sky` | Agujero negro gigantesco fijo en el cielo, a 50° sobre el horizonte. |
+| `cloud_vortex` | `/vfx enable cloud_vortex` | Vórtice volumétrico de nubes rojo-anaranjadas con turbulencia y centro luminoso. |
+| `starsspeed` | `/vfx enable starsspeed [color]` | Campo de estrellas rápidas con estelas curvas y cielo tintado. Color opcional; azul por defecto. |
+| `ground_aurora` | `/vfx enable ground_aurora <x> <y> <z> <color>` | Ondas luminosas de aurora que se extienden sobre el terreno desde un punto. |
+| `falling_stars` | `/vfx enable falling_stars` | Lluvia continua de estrellas diagonales arcoíris con estelas y colisiones. |
+| `sky_portal` | `/vfx enable sky_portal` | Portal circular cinematográfico con interior galáctico. |
+
+Para desactivar los efectos anteriores se usa `/vfx disable <efecto>`. Los efectos que reciben coordenadas o tamaño se crean con esos parámetros al activarlos. `/vfx disable all` limpia el catálogo global y las instancias colocadas, pero no sustituye los comandos específicos de cámara, movimiento, efectos de jugador o eventos.
+
+### 2. Efectos de un solo uso: `/vfxonce`
+
+Estos comandos disparan una instancia temporal en las coordenadas indicadas. No necesitan un comando de apagado: terminan y se limpian automáticamente.
+
+| Efecto | Comando | Qué hace |
+|---|---|---|
+| Escaneo adaptable | `/vfxonce scan <x> <y> <z> <color>` | Onda circular que sigue el relieve del terreno cargado. |
+| Escaneo plano | `/vfxonce scan_portal <x> <y> <z> <color>` | Igual que `scan`, pero permanece a la altura Y indicada y no sigue la altura de los bloques. |
+| Trampolín | `/vfxonce trampolin <x> <y> <z> [potencia] [radio] [velocidad]` | Pulso circular que deforma visualmente el suelo y lanza a los jugadores cuando los alcanza. Valores predeterminados: potencia 12, radio 32 y velocidad 0.65. |
+| Punto Cero | `/vfxonce punto_cero <x> <y> <z>` | Descarga cósmica de gran escala con esfera, ondas en tres planos, halo celeste y filamentos eléctricos. |
+| Mini Punto Cero | `/vfxonce mini_punto_cero <x> <y> <z>` | Versión compacta de Punto Cero, con ondas, esfera y rayos a escala reducida. |
+| Confeti | `/vfxonce confeti <x> <y> <z>` | Cañón Photon que dispara confeti hacia arriba; cae por gravedad y rebota. |
+| Confeti celeste | `/vfxonce confeti_celeste <x> <y> <z>` | Misma emisión de confeti, con una paleta de tonos celestes. |
+| Llamas | `/vfxonce llamas <x> <y> <z>` | Columna pirotécnica de chispas cálidas con estelas y bloom; no coloca fuego en el mundo. |
+
+Los colores de los comandos que los aceptan incluyen `azul`, `celeste`, `cian`, `rojo`, `naranja`, `amarillo`, `verde`, `morado`, `rosa`, `blanco` y hexadecimal `#RRGGBB`.
+
+### 3. Efectos de evento: `/vfxevento`
+
+Son efectos globales sincronizados por el servidor con los clientes de la misma dimensión.
+
+| Efecto | Comando | Qué hace | Cómo termina |
+|---|---|---|---|
+| Anomalía | `/vfxevento anomalia <x> <y> <z>` | Estructura energética de 8 bloques, con capas cian/azules y acentos rosas/morados. | `/vfxevento-disable anomalia` |
+| Tsunami de humo | `/vfxevento humo <x> <y> <z>` | Frente circular de humo de hasta 15 bloques de altura y 200 de radio, expandiéndose horizontalmente. | Una sola ejecución; se desvanece al terminar. |
+
+### 4. Efectos ligados a jugadores: `/vfxplayer`
+
+Estos efectos se muestran alrededor de los jugadores seleccionados y se renderizan en los clientes de su misma dimensión.
+
+| Efecto | Activar | Desactivar | Qué hace |
+|---|---|---|---|
+| Ondas | `/vfxplayer ondas enable <jugadores>` | `/vfxplayer ondas disable <jugadores>` | Dos aros luminosos verticales inclinados en ángulos distintos que se cruzan alrededor del jugador. |
+| Aura | `/vfxplayer aura enable <jugadores>` | `/vfxplayer aura disable <jugadores>` | Pequeñas llamas que orbitan alrededor del jugador. |
+
+Ejemplos de selectores: `@a`, `@p`, `@s` y `@e[type=player]`.
+
+### 5. Acciones de movimiento: `/vfxmove`
+
+No son efectos puramente visuales: algunos modifican el movimiento real del jugador en el servidor.
+
+| Acción | Comando | Qué hace |
+|---|---|---|
+| Empujón | `/vfxmove empujon <jugadores>` | Impulsa a los jugadores hacia atrás y hacia arriba. |
+| Salto lunar | `/vfxmove moonjump enable <jugadores>` | Reduce la gravedad efectiva para saltos altos y caídas lentas. |
+| Desactivar salto lunar | `/vfxmove moonjump disable <jugadores>` | Restaura el movimiento normal. |
+| Caminar sobre agua | `/vfxmove waterwalk enable <jugadores>` | Permite caminar sobre la superficie del agua. También acepta el alias `caminar_agua`. |
+| Desactivar caminar sobre agua | `/vfxmove waterwalk disable <jugadores>` | Desactiva el efecto. |
+| Vuelo visual temporal | `/vfxmove volar <segundos> <jugadores>` | Coloca al jugador en una postura horizontal de vuelo, con brazos extendidos. No concede vuelo real ni cambia la física. Duración: 0.1–3600 segundos. |
+
+### 6. Cámara: `/vfxcamara`
+
+| Función | Comando |
+|---|---|
+| Vista de hombro | `/vfxcamara hombro [objetivos]` |
+| Congelar movimiento y orientación manual | `/vfxcamara congelarjugador <objetivos>` |
+| Cámara fija con posición y rotación numérica | `/vfxcamara fija <x> <y> <z> <yaw> <pitch> <tiempo|false> [objetivos]` |
+| Cámara fija con orientación por dirección | `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]` |
+| Restaurar cámara del jugador | `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` |
+| Crear cinemática | `/vfxcamara fija-simulado create <nombre>` |
+| Grabar cinemática | `/vfxcamara fija-simulado grabar <cinematica> <segundos>` |
+| Reproducir para todos | `/vfxcamara fija-simulado play <cinematica> [fade_in]` |
+| Reproducir para objetivos | `/vfxcamara fija-simulado play <objetivos> <cinematica> [fade_in]` |
+
+La cámara fija numérica usa el orden de rotación de Minecraft: yaw y después pitch. Las transiciones admiten hasta 30 segundos; `0` o `false` hacen el cambio instantáneo. Las cinemáticas graban posición y orientación a 20 muestras por segundo.
+
 ## Cámara cinematográfica
 
 Los comandos de cámara se ejecutan en el servidor y controlan la perspectiva local de cada jugador destinatario. **Si se omite el selector, se aplican a todos los jugadores conectados**, incluso si están en dimensiones diferentes. Cuando se indica un selector, solo se modifica la cámara de los jugadores seleccionados. Cada cliente renderiza su propia cámara; no se transmite la perspectiva de una persona a las pantallas de los demás.
