@@ -1,4 +1,5 @@
 {
+  "blend": {"func":"add","srcrgb":"srcalpha","dstrgb":"1-srcalpha"},
   "vertex": "vfxshadersmod:vfx/black_hole_surface",
   "fragment": "vfxshadersmod:vfx/black_hole_surface",
   "attributes": [
@@ -7,6 +8,7 @@
   ],
   "samplers": [],
   "uniforms": [
+    {"name":"ColorModulator","type":"float","count":4,"values":[1,1,1,1]},
     {
       "name": "ModelViewMat",
       "type": "matrix4x4",

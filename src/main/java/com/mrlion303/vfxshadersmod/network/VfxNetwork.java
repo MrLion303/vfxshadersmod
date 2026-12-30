@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /** Canal para sincronizar las órdenes de VFX y los recorridos de cámara. */
 public final class VfxNetwork {
-    private static final String PROTOCOL_VERSION = "4";
+    private static final String PROTOCOL_VERSION = "5";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(VfxShadersMod.MOD_ID, "main"),
@@ -46,7 +46,16 @@ public final class VfxNetwork {
                 VfxCameraCinematicPacket::handle,
                 Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT)
         );
+        CHANNEL.registerMessage(2, TeleportFlashPacket.class, TeleportFlashPacket::encode,
+                TeleportFlashPacket::decode, TeleportFlashPacket::handle,
+                Optional.of(net.minecraftforge.network.NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, SpectrumPacket.class, SpectrumPacket::encode,
+                SpectrumPacket::decode, SpectrumPacket::handle, Optional.empty());
         registered = true;
+    }
+
+    public static void broadcast(Object packet) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
     }
 
     public static void sendToDimension(ServerLevel level, VfxCommandPacket packet) {

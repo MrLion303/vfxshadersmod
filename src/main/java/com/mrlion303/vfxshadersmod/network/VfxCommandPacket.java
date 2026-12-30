@@ -21,6 +21,9 @@ public record VfxCommandPacket(
         double z,
         String option
 ) {
+    public static final ResourceLocation GLOBAL = ResourceLocation.fromNamespaceAndPath("vfxshadersmod", "global");
+    public static final String ZERO_BURST = "zero_burst";
+    public static final String AUDIO_DRIVER = "audio_driver";
     public static final String ENABLE = "enable";
     public static final String DISABLE = "disable";
     public static final String TOGGLE = "toggle";
@@ -39,6 +42,7 @@ public record VfxCommandPacket(
     public static final String EVENT_ANOMALY_START = "event_anomaly_start";
     public static final String EVENT_ANOMALY_STOP = "event_anomaly_stop";
     public static final String EVENT_SMOKE_WAVE = "event_smoke_wave";
+    public static final String EVENT_ZERO_POINT = "event_zero_point";
 
     public VfxCommandPacket(
             String operation,

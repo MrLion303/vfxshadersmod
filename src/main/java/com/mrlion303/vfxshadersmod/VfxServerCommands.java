@@ -10,9 +10,13 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.PacketDistributor;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -26,7 +30,7 @@ import java.util.Set;
 
 /**
  * Variante de servidor de /vfx. Permite usar activaciones desde command blocks
- * y comunica las órdenes a todos los clientes de la dimensión actual.
+ * y comunica las órdenes a todos los clientes del servidor.
  */
 @Mod.EventBusSubscriber(modid = VfxShadersMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VfxServerCommands {
@@ -40,12 +44,16 @@ public final class VfxServerCommands {
             "blackhole",
             "blackhole_sky",
             "cloud_vortex",
-            "starsspeed",
+            "starsspeed", "starspeed", "galactic_sky",
+            "oscilloscope", "milkdrop", "starfield",
             "ground_aurora",
             "falling_stars",
             "sky_portal"
     );
-    private static final Map<ResourceKey<Level>, Set<String>> ACTIVE_BY_DIMENSION = new HashMap<>();
+    private static final Set<String> ACTIVE = new HashSet<>();
+    private static final Map<String, VfxCommandPacket> SNAPSHOTS = new HashMap<>();
+    private static UUID conductor;
+    private static long lastSample = -1;
 
     private VfxServerCommands() {
     }
@@ -57,13 +65,17 @@ public final class VfxServerCommands {
                 .then(Commands.literal("help").executes(VfxServerCommands::help))
                 .then(Commands.literal("list").executes(VfxServerCommands::list))
                 .then(Commands.literal("enable")
+                        .then(bars("music_horizon_bars"))
+                        .then(bars("music_sync_bars"))
+                        .then(Commands.literal("starspeed")
+                                .executes(c -> enableConfigured(c, "starsspeed", "white", Vec3.ZERO)))
                         .then(Commands.literal("blackhole")
                                 .executes(VfxServerCommands::blackHoleUsage)
                                 .then(Commands.argument("diameter", FloatArgumentType.floatArg(1.0F, 100.0F))
                                         .then(Commands.argument("position", Vec3Argument.vec3())
                                                 .executes(VfxServerCommands::placeBlackHole))))
                         .then(Commands.literal("starsspeed")
-                                .executes(context -> enableConfigured(context, "starsspeed", "blue", Vec3.ZERO))
+                                .executes(context -> enableConfigured(context, "starsspeed", "white", Vec3.ZERO))
                                 .then(Commands.argument("color", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                                 com.mrlion303.vfxshadersmod.util.VfxColors.names(), builder))
@@ -102,15 +114,83 @@ public final class VfxServerCommands {
                                 .executes(VfxServerCommands::status))));
     }
 
+    private static String canonical(String name) {
+        return "starspeed".equals(name) ? "starsspeed" : name;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> bars(String effect) {
+        return Commands.literal(effect)
+                .executes(c -> enableBars(c.getSource(), effect, c.getSource().getPosition().y))
+                .then(Commands.argument("y", DoubleArgumentType.doubleArg(-4096, 4096))
+                        .executes(c -> enableBars(c.getSource(), effect, DoubleArgumentType.getDouble(c, "y"))));
+    }
+
+    private static int enableBars(CommandSourceStack source, String effect, double height) {
+        if ("music_sync_bars".equals(effect)) {
+            conductor = source.getEntity() instanceof ServerPlayer p ? p.getUUID() : null;
+        }
+        send(source.getLevel(), VfxCommandPacket.ENABLE, effect, 0, new Vec3(0, height, 0));
+        ACTIVE.add(effect);
+        source.sendSuccess(() -> Component.literal(effect + " a Y=" + height + " para todos."), true);
+        return 1;
+    }
+
+    private static VfxCommandPacket driverPacket() {
+        return new VfxCommandPacket(VfxCommandPacket.AUDIO_DRIVER, "music_sync_bars",
+                VfxCommandPacket.GLOBAL, 0, Vec3.ZERO, conductor == null ? "" : conductor.toString());
+    }
+
+    private static void chooseConductor(ServerLevel level) {
+        var players = level.getServer().getPlayerList();
+        if (!SNAPSHOTS.containsKey("music_sync_bars")) conductor = null;
+        else if (conductor == null || players.getPlayer(conductor) == null) {
+            conductor = players.getPlayers().stream().map(ServerPlayer::getUUID).findFirst().orElse(null);
+        }
+        lastSample = -1;
+        VfxNetwork.broadcast(driverPacket());
+    }
+
+    public static boolean acceptsSpectrum(ServerPlayer sender) {
+        if (sender == null || !sender.getUUID().equals(conductor)
+                || !SNAPSHOTS.containsKey("music_sync_bars")) return false;
+        long tick = sender.serverLevel().getGameTime();
+        if (lastSample >= 0 && tick - lastSample < 2) return false;
+        lastSample = tick;
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        for (var packet : SNAPSHOTS.values()) {
+            VfxNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), packet);
+        }
+        VfxForceFieldSystem.forEachBlackHole((center, diameter) ->
+                VfxNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
+                        new VfxCommandPacket(VfxCommandPacket.PLACE_BLACKHOLE, "blackhole",
+                                VfxCommandPacket.GLOBAL, diameter.floatValue(), center, "")));
+        if (conductor == null) chooseConductor(p.serverLevel());
+        else VfxNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), driverPacket());
+    }
+
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.getUUID().equals(conductor)) return;
+        conductor = p.serverLevel().getServer().getPlayerList().getPlayers().stream()
+                .filter(player -> player != p).map(ServerPlayer::getUUID).findFirst().orElse(null);
+        lastSample = -1;
+        VfxNetwork.broadcast(driverPacket());
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         context.getSource().sendSuccess(() -> Component.literal("VFX Shaders Mod — comandos de servidor/command block"), false);
-        context.getSource().sendSuccess(() -> Component.literal("/vfx enable <efecto> — activa el efecto en los clientes de esta dimensión"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfx enable <efecto> — activa el efecto en los clientes del servidor"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable blackhole <tamaño> <x> <y> <z> — coloca un agujero negro"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable blackhole_sky — activa el agujero celeste fijo a 50 grados sobre el horizonte"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx disable <efecto> — desactiva el efecto"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx disable blackhole — elimina los agujeros negros colocados"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx disable all — limpia los efectos globales y las instancias colocadas"), false);
-        context.getSource().sendSuccess(() -> Component.literal("/vfx enable starsspeed <color> — cielo teñido con estrellas rápidas"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfx enable starsspeed <color> — estelas sobre el cielo actual"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfx enable ground_aurora <x> <y> <z> <color> — ondas sobre el terreno"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxonce scan <x> <y> <z> <color> — escaneo de un solo uso"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxonce trampolin <x> <y> <z> [potencia] [radio] [velocidad] — onda circular que deforma visualmente el suelo y lanza a los jugadores"), false);
@@ -121,14 +201,16 @@ public final class VfxServerCommands {
         context.getSource().sendSuccess(() -> Component.literal("/vfxmove empujon <jugadores> — impulsa a los jugadores seleccionados"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxmove volar <segundos> <jugadores> — postura flotante temporal, sin vuelo real"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxplayer ondas|aura enable|disable <jugadores>"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfx enable music_horizon_bars|music_sync_bars [Y]"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfxtp <objetivos> <x> <y> <z> [yaw pitch]"), false);
         return 1;
     }
 
     private static int list(CommandContext<CommandSourceStack> context) {
-        Set<String> active = ACTIVE_BY_DIMENSION.getOrDefault(context.getSource().getLevel().dimension(), Set.of());
+        Set<String> active = ACTIVE;
         context.getSource().sendSuccess(() -> Component.literal("Efectos disponibles para command blocks:"), false);
         for (String effect : EFFECTS) {
-            String state = active.contains(effect) ? "ACTIVO (última orden del servidor)" : "INACTIVO (última orden del servidor)";
+            String state = active.contains(canonical(effect)) ? "ACTIVO (última orden del servidor)" : "INACTIVO (última orden del servidor)";
             context.getSource().sendSuccess(() -> Component.literal("[" + state + "] " + effect), false);
         }
         return EFFECTS.size();
@@ -141,15 +223,15 @@ public final class VfxServerCommands {
     }
 
     private static int enable(CommandContext<CommandSourceStack> context) {
-        String effect = StringArgumentType.getString(context, "effect");
+        String effect = canonical(StringArgumentType.getString(context, "effect"));
         if (!isSupported(effect) || effect.equals("blackhole")) {
             context.getSource().sendFailure(Component.literal("Efecto inválido o requiere coordenadas: " + effect));
             return 0;
         }
         send(context.getSource().getLevel(), VfxCommandPacket.ENABLE,
                 effect, 0.0F, context.getSource().getPosition());
-        active(context.getSource().getLevel()).add(effect);
-        context.getSource().sendSuccess(() -> Component.literal("Se activó " + effect + " en los clientes de esta dimensión."), true);
+        ACTIVE.add(effect);
+        context.getSource().sendSuccess(() -> Component.literal("Se activó " + effect + " en los clientes del servidor."), true);
         return 1;
     }
 
@@ -168,9 +250,9 @@ public final class VfxServerCommands {
         }
         ServerLevel level = context.getSource().getLevel();
         send(level, VfxCommandPacket.ENABLE_CONFIGURED, effect, 0.0F, position, colorName);
-        active(level).add(effect);
+        ACTIVE.add(effect);
         context.getSource().sendSuccess(() -> Component.literal(
-                "Se activó " + effect + " con color " + colorName + " en los clientes de esta dimensión."), true);
+                "Se activó " + effect + " con color " + colorName + " en los clientes del servidor."), true);
         return 1;
     }
 
@@ -180,7 +262,7 @@ public final class VfxServerCommands {
         ServerLevel level = context.getSource().getLevel();
         VfxForceFieldSystem.addBlackHole(level, position, diameter);
         send(level, VfxCommandPacket.PLACE_BLACKHOLE, "blackhole", diameter, position);
-        active(level).add("blackhole");
+        ACTIVE.add("blackhole");
         context.getSource().sendSuccess(() -> Component.literal(String.format(
                 java.util.Locale.ROOT,
                 "Agujero negro enviado a los clientes: diámetro %.1f en (%.1f, %.1f, %.1f).",
@@ -189,7 +271,7 @@ public final class VfxServerCommands {
     }
 
     private static int disable(CommandContext<CommandSourceStack> context) {
-        String effect = StringArgumentType.getString(context, "effect");
+        String effect = canonical(StringArgumentType.getString(context, "effect"));
         if (!isSupported(effect)) {
             context.getSource().sendFailure(Component.literal("No existe el efecto " + effect + ". Usa /vfx list."));
             return 0;
@@ -198,37 +280,40 @@ public final class VfxServerCommands {
             return clearBlackHoles(context);
         }
         send(context.getSource().getLevel(), VfxCommandPacket.DISABLE, effect, 0.0F, Vec3.ZERO);
-        active(context.getSource().getLevel()).remove(effect);
-        context.getSource().sendSuccess(() -> Component.literal("Se desactivó " + effect + " en los clientes de esta dimensión."), true);
+        ACTIVE.remove(effect);
+        context.getSource().sendSuccess(() -> Component.literal("Se desactivó " + effect + " en los clientes del servidor."), true);
         return 1;
     }
 
     private static int clearBlackHoles(CommandContext<CommandSourceStack> context) {
-        VfxForceFieldSystem.clearBlackHoles(context.getSource().getLevel());
+        context.getSource().getServer().getAllLevels().forEach(VfxForceFieldSystem::clearBlackHoles);
         send(context.getSource().getLevel(), VfxCommandPacket.CLEAR_BLACKHOLES, "blackhole", 0.0F, Vec3.ZERO);
-        active(context.getSource().getLevel()).remove("blackhole");
-        context.getSource().sendSuccess(() -> Component.literal("Se eliminaron los agujeros negros de los clientes de esta dimensión."), true);
+        ACTIVE.remove("blackhole");
+        context.getSource().sendSuccess(() -> Component.literal("Se eliminaron los agujeros negros de los clientes del servidor."), true);
         return 1;
     }
 
     private static int disableAll(CommandContext<CommandSourceStack> context) {
-        VfxForceFieldSystem.clearBlackHoles(context.getSource().getLevel());
+        context.getSource().getServer().getAllLevels().forEach(VfxForceFieldSystem::clearBlackHoles);
         send(context.getSource().getLevel(), VfxCommandPacket.DISABLE_ALL, "", 0.0F, Vec3.ZERO);
-        active(context.getSource().getLevel()).clear();
-        context.getSource().sendSuccess(() -> Component.literal("Se limpiaron los efectos globales y las instancias colocadas de los clientes de esta dimensión."), true);
+        ACTIVE.clear();
+        context.getSource().sendSuccess(() -> Component.literal("Se limpiaron los efectos globales y las instancias colocadas de los clientes del servidor."), true);
         return 1;
     }
 
     private static int toggle(CommandContext<CommandSourceStack> context) {
-        String effect = StringArgumentType.getString(context, "effect");
+        String effect = canonical(StringArgumentType.getString(context, "effect"));
         if (!isSupported(effect) || effect.equals("blackhole")) {
             context.getSource().sendFailure(Component.literal(
                     "No se puede alternar ese efecto. Para blackhole usa /vfx enable blackhole <tamaño> <x> <y> <z>."));
             return 0;
         }
 
-        Set<String> active = active(context.getSource().getLevel());
+        Set<String> active = ACTIVE;
         boolean enable = !active.contains(effect);
+        if (enable && "music_sync_bars".equals(effect)) {
+            return enableBars(context.getSource(), effect, context.getSource().getPosition().y);
+        }
         send(context.getSource().getLevel(), enable ? VfxCommandPacket.ENABLE : VfxCommandPacket.DISABLE,
                 effect, 0.0F, enable ? context.getSource().getPosition() : Vec3.ZERO);
         if (enable) {
@@ -242,12 +327,12 @@ public final class VfxServerCommands {
     }
 
     private static int status(CommandContext<CommandSourceStack> context) {
-        String effect = StringArgumentType.getString(context, "effect");
+        String effect = canonical(StringArgumentType.getString(context, "effect"));
         if (!isSupported(effect)) {
             context.getSource().sendFailure(Component.literal("No existe el efecto " + effect + ". Usa /vfx list."));
             return 0;
         }
-        boolean isActive = active(context.getSource().getLevel()).contains(effect);
+        boolean isActive = ACTIVE.contains(effect);
         context.getSource().sendSuccess(
                 () -> Component.literal(effect + ": " + (isActive ? "ACTIVO" : "INACTIVO")
                         + " según la última orden ejecutada en el servidor."), false);
@@ -256,11 +341,10 @@ public final class VfxServerCommands {
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
-        ACTIVE_BY_DIMENSION.clear();
-    }
-
-    private static Set<String> active(ServerLevel level) {
-        return ACTIVE_BY_DIMENSION.computeIfAbsent(level.dimension(), ignored -> new HashSet<>());
+        ACTIVE.clear();
+        SNAPSHOTS.clear();
+        conductor = null;
+        lastSample = -1;
     }
 
     private static boolean isSupported(String effect) {
@@ -272,7 +356,16 @@ public final class VfxServerCommands {
     }
 
     private static void send(ServerLevel level, String operation, String effect, float diameter, Vec3 position, String option) {
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
-                operation, effect, level.dimension().location(), diameter, position, option));
+        VfxCommandPacket packet = new VfxCommandPacket(operation, effect, VfxCommandPacket.GLOBAL,
+                diameter, position, option);
+        switch (operation) {
+            case VfxCommandPacket.ENABLE, VfxCommandPacket.ENABLE_CONFIGURED -> SNAPSHOTS.put(effect, packet);
+            case VfxCommandPacket.DISABLE -> SNAPSHOTS.remove(effect);
+            case VfxCommandPacket.DISABLE_ALL -> SNAPSHOTS.clear();
+        }
+        VfxNetwork.broadcast(packet);
+        if ("music_sync_bars".equals(effect) || operation.equals(VfxCommandPacket.DISABLE_ALL)) {
+            chooseConductor(level);
+        }
     }
 }

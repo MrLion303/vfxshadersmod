@@ -12,7 +12,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Comandos globales para anomalías persistentes y la ola de humo de eventos. */
+/** Comandos de los efectos de evento de cada dimensión. */
 @Mod.EventBusSubscriber(modid = VfxShadersMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VfxEventCommands {
     private VfxEventCommands() {}
@@ -21,6 +21,7 @@ public final class VfxEventCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("vfxevento")
                 .requires(source -> source.hasPermission(2))
+                .then(ZeroPointEvent.command())
                 .then(Commands.literal("anomalia")
                         .then(Commands.argument("posicion", Vec3Argument.vec3())
                                 .executes(context -> start(context.getSource(),
@@ -32,6 +33,8 @@ public final class VfxEventCommands {
 
         event.getDispatcher().register(Commands.literal("vfxevento-disable")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("punto_cero")
+                        .executes(context -> ZeroPointEvent.stop(context.getSource())))
                 .then(Commands.literal("anomalia")
                         .executes(context -> stopAnomalies(context.getSource()))));
     }

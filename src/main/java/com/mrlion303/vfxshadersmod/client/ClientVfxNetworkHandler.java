@@ -4,7 +4,7 @@ import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHolePlacement;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
-import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
+import com.mrlion303.vfxshadersmod.client.effect.ConcertLayers;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
@@ -29,13 +29,15 @@ public final class ClientVfxNetworkHandler {
         // Las cámaras son globales: la posición de la cámara puede estar en otra
         // dimensión distinta a la del jugador que recibe el paquete.
         boolean cameraCommand = VfxCommandPacket.CAMERA_CONTROL.equals(packet.operation());
-        if (!cameraCommand
+        if (!cameraCommand && !VfxCommandPacket.GLOBAL.equals(packet.dimension())
                 && !minecraft.level.dimension().location().equals(packet.dimension())) {
             return;
         }
 
         ClientVfxCatalog.registerDefaults();
         switch (packet.operation()) {
+            case VfxCommandPacket.ZERO_BURST -> ClientVfxEventEffects.burst(packet);
+            case VfxCommandPacket.AUDIO_DRIVER -> ConcertAudio.driver(packet.option());
             case VfxCommandPacket.PLAYER_FREEZE -> ClientPlayerMovementLock.setFrozen(
                     "enable".equalsIgnoreCase(packet.option()));
             case VfxCommandPacket.PLAYER_EFFECT -> ClientPlayerMovementEffects.setEnabled(
@@ -45,8 +47,12 @@ public final class ClientVfxNetworkHandler {
             case VfxCommandPacket.PLAYER_VFX -> ClientPlayerVfxRenderer.setPlayerEffect(
                     (int) Math.round(packet.x()), packet.effect(),
                     "enable".equalsIgnoreCase(packet.option()));
-            case VfxCommandPacket.ENABLE -> ClientVfxManager.enable(
-                    effectId(packet.effect()), packet.position());
+            case VfxCommandPacket.ENABLE -> {
+                if (com.mrlion303.vfxshadersmod.client.effect.ConcertLayers.supports(packet.effect())) {
+                    ClientVfxManager.disable(effectId(packet.effect()));
+                }
+                ClientVfxManager.enable(effectId(packet.effect()), packet.position());
+            }
             case VfxCommandPacket.DISABLE -> ClientVfxManager.disable(effectId(packet.effect()));
             case VfxCommandPacket.TOGGLE -> ClientVfxManager.toggle(
                     effectId(packet.effect()), packet.position());
@@ -79,6 +85,7 @@ public final class ClientVfxNetworkHandler {
             case VfxCommandPacket.EVENT_ANOMALY_START -> ClientVfxEventEffects.startAnomaly(packet.position());
             case VfxCommandPacket.EVENT_ANOMALY_STOP -> ClientVfxEventEffects.fadeAllAnomalies();
             case VfxCommandPacket.EVENT_SMOKE_WAVE -> ClientVfxEventEffects.startSmokeWave(packet.position());
+            case VfxCommandPacket.EVENT_ZERO_POINT -> ClientVfxEventEffects.updateZeroPoint(packet);
             case VfxCommandPacket.CAMERA_CONTROL -> applyCameraCommand(packet);
             default -> {
                 // Ignora operaciones desconocidas para permitir añadir mensajes en futuras versiones.
@@ -135,7 +142,7 @@ public final class ClientVfxNetworkHandler {
         int color = VfxColors.parseOrDefault(packet.option(), 0x3478FF);
         EffectId id = effectId(packet.effect());
         switch (packet.effect()) {
-            case "starsspeed" -> StarsspeedEffect.configureColor(color);
+            case "starsspeed" -> ConcertLayers.configureColor(color);
             case "ground_aurora" -> GroundAuroraEffect.configure(packet.position(), color);
             default -> {
                 // Los efectos sin opciones usan su configuración normal.

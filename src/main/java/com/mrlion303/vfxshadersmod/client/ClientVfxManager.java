@@ -4,8 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mrlion303.vfxshadersmod.client.postprocess.BlackHoleLensingPass;
 import com.mrlion303.vfxshadersmod.client.postprocess.TrampolineWaveDistortionPass;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
-import com.mrlion303.vfxshadersmod.client.effect.MusicHorizonBarsEffect;
-import com.mrlion303.vfxshadersmod.client.effect.MusicSyncBarsEffect;
+import com.mrlion303.vfxshadersmod.client.effect.ConcertLayers;
 import com.mrlion303.vfxshadersmod.client.effect.RainbowAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
 import com.mrlion303.vfxshadersmod.client.render.ClientVfxRenderer;
@@ -29,6 +28,10 @@ import java.util.Set;
 
 /** Runtime de efectos globales. Las apariciones colocadas se administran por separado. */
 public final class ClientVfxManager {
+    private static final Set<EffectId> STOPPING = new LinkedHashSet<>();
+    private static final Map<EffectId, Float> OPACITY = new LinkedHashMap<>();
+    private static final Set<String> FADE_EFFECTS = Set.of("rainbow_aurora", "ground_aurora", "demo_orbit",
+            "rainbow_aurora_photon", "falling_stars", "blackhole_sky", "sky_portal");
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<EffectId, VfxEffect> ACTIVE = new LinkedHashMap<>();
     private static final Map<EffectId, PhotonEffectBridge.Handle> PHOTON_ACTIVE = new LinkedHashMap<>();
@@ -52,6 +55,7 @@ public final class ClientVfxManager {
         if (!EffectRegistry.ids().contains(id)) {
             return Result.UNKNOWN_EFFECT;
         }
+        if (STOPPING.remove(id)) stopNow(id);
         if (isActive(id)) {
             return Result.ALREADY_ACTIVE;
         }
@@ -69,9 +73,11 @@ public final class ClientVfxManager {
 
         EffectContext context = EffectContext.fromLevel(level);
         configureActivationOrigin(id, activationOrigin);
+        if (effect instanceof ConcertLayers layer) layer.position(activationOrigin);
         try {
             effect.onStart(context);
             ACTIVE.put(id, effect);
+            if (FADE_EFFECTS.contains(id.location().getPath())) OPACITY.put(id, 0F);
             try {
                 String effectPath = id.location().getPath();
                 PhotonEffectBridge.Handle photonHandle =
@@ -85,6 +91,7 @@ public final class ClientVfxManager {
                 LOGGER.error("No se pudo iniciar el preset Photon para {}", id, photonException);
                 if (PhotonEffectBridge.requiresPhotonForVisibility(id.location().getPath())) {
                     ACTIVE.remove(id);
+                    OPACITY.remove(id);
                     try {
                         effect.onStop(context);
                     } catch (RuntimeException stopException) {
@@ -101,6 +108,16 @@ public final class ClientVfxManager {
     }
 
     public static Result disable(EffectId id) {
+        if (ACTIVE.containsKey(id) && OPACITY.containsKey(id)) {
+            STOPPING.add(id);
+            return Result.SUCCESS;
+        }
+        return stopNow(id);
+    }
+
+    private static Result stopNow(EffectId id) {
+        OPACITY.remove(id);
+        STOPPING.remove(id);
         VfxEffect effect = ACTIVE.remove(id);
         stopPhoton(id);
         Level level = Minecraft.getInstance().level;
@@ -133,8 +150,6 @@ public final class ClientVfxManager {
     private static void configureActivationOrigin(EffectId id, Vec3 activationOrigin) {
         if (activationOrigin == null) return;
         switch (id.location().getPath()) {
-            case "music_horizon_bars" -> MusicHorizonBarsEffect.configureActivationOrigin(activationOrigin);
-            case "music_sync_bars" -> MusicSyncBarsEffect.configureActivationOrigin(activationOrigin);
             case "rainbow_aurora" -> RainbowAuroraEffect.configureActivationOrigin(activationOrigin);
             default -> {
                 // Otros efectos usan un origen propio o siguen intencionalmente al jugador/cámara.
@@ -144,7 +159,9 @@ public final class ClientVfxManager {
 
     public static int disableAll() {
         int count = ACTIVE.size() + ClientWorldVfxInstances.size();
-        clear();
+        for (EffectId id : new ArrayList<>(ACTIVE.keySet())) disable(id);
+        ClientWorldVfxInstances.fadeAll();
+        PhotonEffectBridge.clearOneShots();
         return count;
     }
 
@@ -166,8 +183,10 @@ public final class ClientVfxManager {
             }
         }
         ACTIVE.clear();
+        STOPPING.clear();
+        OPACITY.clear();
         ClientWorldVfxInstances.clear();
-        PhotonEffectBridge.clearAllRuntimes();
+        if (level == null) PhotonEffectBridge.clearAllRuntimes();
         BlackHoleLensingPass.releaseTarget();
         TrampolineWaveDistortionPass.releaseTarget();
     }
@@ -178,6 +197,18 @@ public final class ClientVfxManager {
         }
 
         EffectContext context = EffectContext.fromLevel(level);
+        for (EffectId id : new ArrayList<>(OPACITY.keySet())) {
+            boolean closing = STOPPING.contains(id);
+            if (!closing && OPACITY.get(id) >= 1F) continue;
+            float alpha = Math.max(0, Math.min(1, OPACITY.get(id) + (closing ? -.0625F : .0625F)));
+            if (closing && alpha == 0) {
+                stopNow(id);
+                continue;
+            }
+            OPACITY.put(id, alpha);
+            var handle = PHOTON_ACTIVE.get(id);
+            if (handle != null) handle.opacity(alpha);
+        }
         var iterator = ACTIVE.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<EffectId, VfxEffect> entry = iterator.next();
@@ -189,6 +220,8 @@ public final class ClientVfxManager {
                 if (effect.isFinished()) {
                     effect.onStop(context);
                     stopPhoton(entry.getKey());
+                    OPACITY.remove(entry.getKey());
+                    STOPPING.remove(entry.getKey());
                     iterator.remove();
                 }
             } catch (RuntimeException exception) {
@@ -199,6 +232,8 @@ public final class ClientVfxManager {
                     LOGGER.warn("No se pudo limpiar {} después del error de tick", entry.getKey(), stopException);
                 }
                 stopPhoton(entry.getKey());
+                STOPPING.remove(entry.getKey());
+                OPACITY.remove(entry.getKey());
                 iterator.remove();
             }
         }
@@ -226,7 +261,18 @@ public final class ClientVfxManager {
                             && entry.getValue() instanceof TrampolineWaveEffect trampoline) {
                         TrampolineWaveDistortionPass.render(event, trampoline);
                     }
-                    renderer.render(event, event.getPartialTick());
+                    Float fade = OPACITY.get(entry.getKey());
+                    if (fade == null) {
+                        renderer.render(event, event.getPartialTick());
+                    } else {
+                        var color = com.mojang.blaze3d.systems.RenderSystem.getShaderColor().clone();
+                        try {
+                            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, fade);
+                            renderer.render(event, event.getPartialTick());
+                        } finally {
+                            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+                        }
+                    }
                 } catch (RuntimeException exception) {
                     LOGGER.error("El renderizado del efecto VFX {} falló; se desactivará",
                             entry.getKey(), exception);
@@ -256,7 +302,7 @@ public final class ClientVfxManager {
     }
 
     public static boolean isActive(EffectId id) {
-        return ACTIVE.containsKey(id) || ClientWorldVfxInstances.hasInstances(id);
+        return (ACTIVE.containsKey(id) && !STOPPING.contains(id)) || ClientWorldVfxInstances.hasInstances(id);
     }
 
     public static int activeCount() {
@@ -265,6 +311,7 @@ public final class ClientVfxManager {
 
     public static Set<EffectId> activeIds() {
         Set<EffectId> ids = new LinkedHashSet<>(ACTIVE.keySet());
+        ids.removeAll(STOPPING);
         for (EffectRegistry.Definition definition : EffectRegistry.definitions()) {
             if (ClientWorldVfxInstances.hasInstances(definition.id())) {
                 ids.add(definition.id());

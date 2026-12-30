@@ -17,7 +17,6 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Sphere;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleEmitter;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleSkyEffect;
-import com.mrlion303.vfxshadersmod.client.effect.CloudVortexEffect;
 import com.mrlion303.vfxshadersmod.client.effect.SkyPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
@@ -46,6 +45,7 @@ import java.util.Set;
  * del mod pueden seguir complementándolos cuando el efecto lo requiere.
  */
 public final class PhotonEffectBridge {
+    private static final Set<Preset> STARTED = java.util.EnumSet.noneOf(Preset.class);
     private static final List<ActiveOneShot> ONE_SHOTS = new ArrayList<>();
     private static final Set<PhotonInstance> LIVE_INSTANCES =
             Collections.newSetFromMap(new IdentityHashMap<>());
@@ -146,6 +146,9 @@ public final class PhotonEffectBridge {
     }
 
     public static void tickOneShots() {
+        for (PhotonInstance instance : List.copyOf(LIVE_INSTANCES)) {
+            if (++instance.age > 5 && !instance.isRunning()) instance.stopNow();
+        }
         Iterator<ActiveOneShot> iterator = ONE_SHOTS.iterator();
         while (iterator.hasNext()) {
             ActiveOneShot shot = iterator.next();
@@ -167,6 +170,7 @@ public final class PhotonEffectBridge {
             instance.stopNow();
         }
         LIVE_INSTANCES.clear();
+        STARTED.clear();
     }
 
     private static final class ActiveOneShot {
@@ -202,7 +206,7 @@ public final class PhotonEffectBridge {
             case "scan" -> TerrainScanEffect.configuredOrigin();
             case "trampolin" -> TrampolineWaveEffect.configuredOrigin();
             case "blackhole_sky" -> base.add(BlackHoleSkyEffect.centerOffset());
-            case "cloud_vortex" -> base.add(CloudVortexEffect.centerOffset());
+            case "cloud_vortex" -> base.add(new Vec3(0, 105, -198));
             case "sky_portal" -> base.add(SkyPortalEffect.centerOffset());
             default -> base;
         };
@@ -306,6 +310,7 @@ public final class PhotonEffectBridge {
         }
 
         PhotonInstance instance = new PhotonInstance(fx, level, position, orientationFor(preset));
+        instance.replay = preset != Preset.SMOKE_WAVE && !STARTED.add(preset);
         instance.start();
         return new Handle(instance);
     }
@@ -838,7 +843,7 @@ public final class PhotonEffectBridge {
      */
     private static Quaternionf orientationFor(Preset preset) {
         Vec3 normal = switch (preset) {
-            case VORTEX -> CloudVortexEffect.centerOffset().normalize();
+            case VORTEX -> new Vec3(0, 105, -198).normalize();
             case PORTAL -> SkyPortalEffect.portalNormal();
             case BLACK_HOLE -> BlackHoleVfxRenderer.diskNormal();
             case BLACK_HOLE_SKY -> BlackHoleSkyEffect.diskNormal();
@@ -1202,6 +1207,15 @@ public final class PhotonEffectBridge {
         return 0xFF000000 | (red << 16) | (green << 8) | blue;
     }
 
+    /** En reejecuciones, el cuerpo se puede perder en la composición de bloom de Photon. */
+    public static void renderCores(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES
+                || LIVE_INSTANCES.isEmpty()) return;
+        try (var pass = new PhotonBodyPass(event)) {
+            for (var instance : LIVE_INSTANCES) instance.cores(pass);
+        }
+    }
+
     public static final class Handle implements AutoCloseable {
         private final PhotonInstance instance;
 
@@ -1215,6 +1229,11 @@ public final class PhotonEffectBridge {
 
         private static Handle empty() {
             return new Handle();
+        }
+
+        public void opacity(float opacity) {
+            if (instance == null || !instance.isRunning()) return;
+            instance.opacity(opacity);
         }
 
         public void moveTo(Vec3 position) {
@@ -1244,6 +1263,32 @@ public final class PhotonEffectBridge {
 
     private static final class PhotonInstance extends FXEffect {
         private Vec3 position;
+        private boolean replay;
+        private int age;
+
+        private void opacity(float value) {
+            for (var object : runtime.getObjects().values()) {
+                if (object instanceof ParticleEmitter emitter) {
+                    var rgba = emitter.getRGBAColor();
+                    emitter.setRGBAColor(new org.joml.Vector4f(rgba.x, rgba.y, rgba.z, value));
+                }
+            }
+        }
+
+        private void cores(PhotonBodyPass pass) {
+            if (runtime == null || !replay) return;
+            for (var object : runtime.getObjects().values()) {
+                if (!(object instanceof ParticleEmitter emitter) || !emitter.config.renderer.isBloomEffect()) continue;
+                for (var particles : emitter.getParticles().values()) {
+                    for (var particle : particles) {
+                        if (pass.full()) return;
+                        if (particle instanceof com.lowdragmc.photon.client.gameobject.particle.TileParticle tile
+                                && tile.isAlive()) pass.draw(tile);
+                    }
+                }
+            }
+        }
+
         private final Quaternionf rotation;
 
         private PhotonInstance(FX fx, Level level, Vec3 position, Quaternionf rotation) {
@@ -1295,7 +1340,7 @@ public final class PhotonEffectBridge {
         }
 
         private boolean isRunning() {
-            return runtime != null && runtime.isAlive();
+            return runtime != null && (age <= 5 || runtime.isAlive());
         }
 
         private static Vector3f toVector(Vec3 position) {

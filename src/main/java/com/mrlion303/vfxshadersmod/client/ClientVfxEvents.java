@@ -2,7 +2,9 @@ package com.mrlion303.vfxshadersmod.client;
 
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
-import com.mrlion303.vfxshadersmod.client.effect.MusicSyncBarsEffect;
+import com.mrlion303.vfxshadersmod.client.effect.ConcertLayers;
+import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -35,9 +37,12 @@ public final class ClientVfxEvents {
 
     @SubscribeEvent
     public static void onLocalSoundStarted(PlaySoundSourceEvent event) {
-        // Este evento se dispara en el cliente que realmente reproduce el sonido;
-        // no se transmite como un pulso global a los demás jugadores.
-        MusicSyncBarsEffect.onLocalSound(event.getSound());
+        ConcertAudio.sound(event.getSound(), false);
+    }
+
+    @SubscribeEvent
+    public static void onStreamingSound(PlayStreamingSourceEvent event) {
+        ConcertAudio.sound(event.getSound(), true);
     }
 
     @SubscribeEvent
@@ -70,6 +75,8 @@ public final class ClientVfxEvents {
             ClientVfxManager.clear();
         } else {
             ClientVfxCameraController.tick(minecraft.player);
+            ConcertAudio.tick(minecraft);
+            ConcertLayers.tickLayers(minecraft);
             ClientVfxManager.tick(minecraft.level);
             ClientVfxEventEffects.tick(minecraft.level);
             ClientPlayerVfxRenderer.tick(minecraft.level);
@@ -89,9 +96,12 @@ public final class ClientVfxEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRenderLevel(RenderLevelStageEvent event) {
+        ConcertLayers.render(event);
         ClientVfxManager.render(event);
+        TeleportStars.render(event);
+        PhotonEffectBridge.renderCores(event);
         ClientVfxEventEffects.render(event);
         ClientPlayerVfxRenderer.render(event);
         // La lente antigua copiaba la pantalla completa y podía dejar el framebuffer negro.
@@ -106,5 +116,9 @@ public final class ClientVfxEvents {
         ClientVfxCameraController.reset();
         PhotonEffectBridge.clearOneShots();
         ClientVfxManager.clear();
+        ConcertLayers.clear();
+        ConcertAudio.clear();
+        TeleportStars.clear();
+        PhotonEffectBridge.clearAllRuntimes();
     }
 }

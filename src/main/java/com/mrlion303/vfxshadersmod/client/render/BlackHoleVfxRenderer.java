@@ -49,6 +49,9 @@ public final class BlackHoleVfxRenderer implements ClientWorldVfxRenderer {
                     (float) (context.gameTime() + context.partialTick()));
         }
 
+        float alpha = com.mrlion303.vfxshadersmod.client.ClientWorldVfxInstances.fade(instance,
+                context.gameTime(), context.partialTick());
+        shader.safeGetUniform("ColorModulator").set(1F, 1F, 1F, alpha);
         double diameter = instance.parameters().getOrDefault(
                 "diameter", (double) BlackHoleEffect.DEFAULT_DIAMETER);
         double configuredRadius = Math.max(0.5D, diameter * 0.5D);
@@ -74,22 +77,28 @@ public final class BlackHoleVfxRenderer implements ClientWorldVfxRenderer {
         Vec3 p2 = center.add(rightOffset).add(upOffset);
         Vec3 p3 = center.subtract(rightOffset).add(upOffset);
 
-        RenderType diskType = VfxRenderTypes.blackHoleWorldQuads();
-        VertexConsumer disk = buffers.getBuffer(diskType);
-        emitUv(disk, pose, p0, 0.0F, 0.0F);
-        emitUv(disk, pose, p1, 1.0F, 0.0F);
-        emitUv(disk, pose, p2, 1.0F, 1.0F);
-        emitUv(disk, pose, p3, 0.0F, 1.0F);
-        buffers.endBatch(diskType);
+        float[] saved = com.mojang.blaze3d.systems.RenderSystem.getShaderColor().clone();
+        try {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, alpha);
+            RenderType diskType = VfxRenderTypes.blackHoleWorldQuads();
+            VertexConsumer disk = buffers.getBuffer(diskType);
+            emitUv(disk, pose, p0, 0.0F, 0.0F);
+            emitUv(disk, pose, p1, 1.0F, 0.0F);
+            emitUv(disk, pose, p2, 1.0F, 1.0F);
+            emitUv(disk, pose, p3, 0.0F, 1.0F);
+            buffers.endBatch(diskType);
 
-        // Horizonte negro como esfera UV. La silueta cambia con la perspectiva,
-        // queda ocluida por el terreno y conserva un borde cálido muy tenue.
-        Vec3 viewDirection = context.cameraPosition().subtract(instance.position()).normalize();
-        Vec3 lightDirection = new Vec3(-0.44D, 0.72D, -0.53D).normalize();
-        RenderType horizonType = VfxRenderTypes.colorOpaqueQuads();
-        VertexConsumer horizon = buffers.getBuffer(horizonType);
-        drawHorizonSphere(horizon, pose, center, horizonRadius, viewDirection, lightDirection);
-        buffers.endBatch(horizonType);
+            // Horizonte negro como esfera UV. La silueta cambia con la perspectiva,
+            // queda ocluida por el terreno y conserva un borde cálido muy tenue.
+            Vec3 viewDirection = context.cameraPosition().subtract(instance.position()).normalize();
+            Vec3 lightDirection = new Vec3(-0.44D, 0.72D, -0.53D).normalize();
+            RenderType horizonType = alpha < 1 ? VfxRenderTypes.colorQuads() : VfxRenderTypes.colorOpaqueQuads();
+            VertexConsumer horizon = buffers.getBuffer(horizonType);
+            drawHorizonSphere(horizon, pose, center, horizonRadius, viewDirection, lightDirection);
+            buffers.endBatch(horizonType);
+        } finally {
+            com.mojang.blaze3d.systems.RenderSystem.setShaderColor(saved[0],saved[1],saved[2],saved[3]);
+        }
     }
 
     private static void drawHorizonSphere(

@@ -7,7 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHolePlacement;
-import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
+import com.mrlion303.vfxshadersmod.client.effect.ConcertLayers;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.util.VfxColors;
 import com.mrlion303.vfxshadersmod.core.effect.EffectId;
@@ -41,7 +41,7 @@ public final class ClientVfxCommands {
                                         .then(Commands.argument("position", Vec3Argument.vec3())
                                                 .executes(ClientVfxCommands::placeBlackHole))))
                         .then(Commands.literal("starsspeed")
-                                .executes(context -> enableConfigured(context, "starsspeed", "blue", Vec3.ZERO))
+                                .executes(context -> enableConfigured(context, "starsspeed", "white", Vec3.ZERO))
                                 .then(Commands.argument("color", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(VfxColors.names(), builder))
                                         .executes(context -> enableConfigured(context, "starsspeed",
@@ -81,7 +81,7 @@ public final class ClientVfxCommands {
         source.sendSuccess(() -> Component.literal("VFX Shaders Mod — comandos"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal list — lista los efectos, categorías y estados"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal enable <efecto> — activa un efecto"), false);
-        source.sendSuccess(() -> Component.literal("/vfxlocal enable starsspeed <color> — activa el cielo con estelas rápidas"), false);
+        source.sendSuccess(() -> Component.literal("/vfxlocal enable starsspeed <color> — activa las estelas rápidas"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal enable ground_aurora <x> <y> <z> <color> — ondas de luz sobre el suelo"), false);
         source.sendSuccess(() -> Component.literal("/vfxonce scan <x> <y> <z> <color> — escaneo del terreno de un solo uso"), false);
         source.sendSuccess(() -> Component.literal("/vfxmove moonjump enable|disable <jugadores>"), false);
@@ -175,7 +175,7 @@ public final class ClientVfxCommands {
             return 0;
         }
         if ("starsspeed".equals(effect)) {
-            StarsspeedEffect.configureColor(rgb);
+            ConcertLayers.configureColor(rgb);
         } else if ("ground_aurora".equals(effect)) {
             GroundAuroraEffect.configure(position, rgb);
         }

@@ -2,8 +2,6 @@ package com.mrlion303.vfxshadersmod.client;
 
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleSkyEffect;
-import com.mrlion303.vfxshadersmod.client.effect.CloudVortexEffect;
-import com.mrlion303.vfxshadersmod.client.effect.StarsspeedEffect;
 import com.mrlion303.vfxshadersmod.client.effect.GroundAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.FallingStarsEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TerrainScanEffect;
@@ -11,11 +9,8 @@ import com.mrlion303.vfxshadersmod.client.effect.TerrainScanPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.TrampolineWaveEffect;
 import com.mrlion303.vfxshadersmod.client.effect.SkyPortalEffect;
 import com.mrlion303.vfxshadersmod.client.effect.DemoOrbitEffect;
-import com.mrlion303.vfxshadersmod.client.effect.MusicHorizonBarsEffect;
-import com.mrlion303.vfxshadersmod.client.effect.MusicSyncBarsEffect;
 import com.mrlion303.vfxshadersmod.client.effect.RainbowAuroraEffect;
 import com.mrlion303.vfxshadersmod.client.effect.RainbowAuroraPhotonEffect;
-import com.mrlion303.vfxshadersmod.client.effect.RainbowSkyEffect;
 import com.mrlion303.vfxshadersmod.client.render.BlackHoleVfxRenderer;
 import com.mrlion303.vfxshadersmod.client.render.ClientWorldVfxRendererRegistry;
 import com.mrlion303.vfxshadersmod.core.effect.EffectRegistry;
@@ -33,26 +28,13 @@ public final class ClientVfxCatalog {
             return;
         }
 
+        com.mrlion303.vfxshadersmod.client.effect.ConcertLayers.register();
         EffectRegistry.register(
                 DemoOrbitEffect.ID,
                 "Órbitas de demostración",
                 "Tres anillos de color que giran alrededor del jugador local. Efecto de prueba del motor.",
                 VfxEffectCategory.ENTITY_ATTACHED,
                 DemoOrbitEffect::new
-        );
-        EffectRegistry.register(
-                MusicHorizonBarsEffect.ID,
-                "Barras musicales del horizonte",
-                "Un ecualizador de neón rodea el horizonte con barras de altura y colores animados.",
-                VfxEffectCategory.ENVIRONMENT,
-                MusicHorizonBarsEffect::new
-        );
-        EffectRegistry.register(
-                MusicSyncBarsEffect.ID,
-                "Barras Sync",
-                "Copia de las barras musicales que reacciona a los sonidos reproducidos localmente en este cliente.",
-                VfxEffectCategory.ENVIRONMENT,
-                MusicSyncBarsEffect::new
         );
         EffectRegistry.register(
                 RainbowAuroraEffect.ID,
@@ -70,13 +52,6 @@ public final class ClientVfxCatalog {
         );
 
         EffectRegistry.register(
-                RainbowSkyEffect.ID,
-                "Cielo arcoíris cambiante",
-                "Tiñe el cielo con una cúpula translúcida cuyos colores recorren lentamente el arcoíris.",
-                VfxEffectCategory.ENVIRONMENT,
-                RainbowSkyEffect::new
-        );
-        EffectRegistry.register(
                 BlackHoleEffect.ID,
                 "Agujero negro",
                 "Horizonte negro colocado en coordenadas exactas, con disco de acreción y lente gravitacional de pantalla.",
@@ -91,20 +66,6 @@ public final class ClientVfxCatalog {
                 BlackHoleSkyEffect::new
         );
 
-        EffectRegistry.register(
-                CloudVortexEffect.ID,
-                "Vórtice de nubes celeste",
-                "Nubes naranja rojizas giran alrededor de un centro brillante en el cielo.",
-                VfxEffectCategory.ENVIRONMENT,
-                CloudVortexEffect::new
-        );
-        EffectRegistry.register(
-                StarsspeedEffect.ID,
-                "Starsspeed",
-                "Cielo tintado uniformemente, con estelas de estrellas veloces y resplandor en el horizonte.",
-                VfxEffectCategory.ENVIRONMENT,
-                StarsspeedEffect::new
-        );
         EffectRegistry.register(
                 GroundAuroraEffect.ID,
                 "Aurora del suelo",

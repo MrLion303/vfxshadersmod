@@ -2,6 +2,8 @@ package com.mrlion303.vfxshadersmod.client;
 
 import com.mrlion303.vfxshadersmod.client.photon.PhotonEffectBridge;
 import com.mrlion303.vfxshadersmod.client.render.AnomalyBranchRenderer;
+import com.mrlion303.vfxshadersmod.client.render.ZeroPointRenderer;
+import com.mrlion303.vfxshadersmod.network.VfxCommandPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -15,8 +17,33 @@ public final class ClientVfxEventEffects {
     private static final int MAX_ANOMALIES = 24;
     private static final List<AnomalyBranchRenderer> ANOMALIES = new ArrayList<>();
     private static final List<PhotonEffectBridge.Handle> SMOKE_WAVES = new ArrayList<>();
+    private static ZeroPointRenderer zeroPoint;
+    private static final List<ZeroPointRenderer> BURSTS = new ArrayList<>();
+
+    public static void burst(VfxCommandPacket packet) {
+        ZeroPointRenderer burst = ZeroPointRenderer.fromPacket(packet);
+        if (burst == null) return;
+        if (BURSTS.size() >= 8) BURSTS.remove(0);
+        BURSTS.add(burst);
+    }
 
     private ClientVfxEventEffects() {}
+
+    public static void updateZeroPoint(VfxCommandPacket packet) {
+        if ("quitar".equals(packet.effect())) {
+            if (zeroPoint != null) zeroPoint.fade(Minecraft.getInstance().level.getGameTime());
+            return;
+        }
+        ZeroPointRenderer next = ZeroPointRenderer.fromPacket(packet);
+        if (next == null) return;
+        zeroPoint = next;
+    }
+
+    private static void clearZeroPoint() {
+        BURSTS.clear();
+        ZeroPointRenderer.releaseTarget();
+        zeroPoint = null;
+    }
 
     /** Inicia una rama volumétrica 3D anclada al suelo; no crea emisores ni partículas. */
     public static void startAnomaly(Vec3 position) {
@@ -41,7 +68,13 @@ public final class ClientVfxEventEffects {
     }
 
     public static void tick(Level level) {
+
         if (level == null || !level.isClientSide()) return;
+        if (zeroPoint != null && (!zeroPoint.inLevel(level) || zeroPoint.finished(level.getGameTime()))) {
+            zeroPoint = null;
+        }
+        BURSTS.removeIf(b -> !b.inLevel(level) || b.finished(level.getGameTime()));
+        if (zeroPoint == null && BURSTS.isEmpty()) ZeroPointRenderer.releaseTarget();
         Iterator<AnomalyBranchRenderer> anomalies = ANOMALIES.iterator();
         while (anomalies.hasNext()) {
             AnomalyBranchRenderer anomaly = anomalies.next();
@@ -53,6 +86,11 @@ public final class ClientVfxEventEffects {
 
     public static void render(RenderLevelStageEvent event) {
         for (AnomalyBranchRenderer anomaly : ANOMALIES) anomaly.render(event);
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            ZeroPointRenderer.beginFrame();
+            if (zeroPoint != null) zeroPoint.render(event);
+            for (var burst : BURSTS) burst.render(event);
+        }
     }
 
     private static void removeFinished(List<PhotonEffectBridge.Handle> active) {
@@ -67,6 +105,7 @@ public final class ClientVfxEventEffects {
     }
 
     public static void clear() {
+        clearZeroPoint();
         ANOMALIES.clear();
         closeAll(SMOKE_WAVES);
     }

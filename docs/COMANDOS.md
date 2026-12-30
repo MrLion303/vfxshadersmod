@@ -2,7 +2,7 @@
 
 ## Comandos VFX
 
-Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los bloques ejecutan la versión del servidor, que envía cada orden a todos los clientes que estén en la misma dimensión. Para eso, el mod debe estar instalado en el servidor y en cada cliente. Requieren permiso de operador de nivel 2.
+Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Las órdenes globales se envían a todos los clientes del servidor. Para eso, el mod debe estar instalado en el servidor y en cada cliente. Requieren permiso de operador de nivel 2.
 
 | Comando | Función |
 |---|---|
@@ -24,6 +24,34 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Los b
 El tamaño del agujero negro del mundo es el diámetro de su horizonte en bloques (de 1 a 100). Las coordenadas aceptan números absolutos o relativos con `~`. Al colocarlo con el comando de servidor, además del renderizado se activa un campo de atracción suave sobre las entidades cercanas; el comando local solo muestra el efecto visual.
 
 `/vfx disable all` no equivale a apagar absolutamente todos los sistemas del mod: no desactiva efectos ligados a jugadores, cámaras, movimiento ni los efectos de evento gestionados por `/vfxevento`.
+
+## Conciertos y teletransporte
+
+Consulta la [guía de concierto](CONCIERTO.md) para usar los ecualizadores a una altura Y, las capas de cielo, las pulsaciones independientes y `/vfxtp`.
+
+## Sobrecarga del Punto Cero
+
+Con permisos de operador de nivel 2, mira al horizonte desde un lugar despejado y ejecuta una sola vez
+
+```text
+/vfxevento punto_cero ^ ^15 ^100 50 false
+```
+
+El centro aparece 100 bloques delante y 15 por encima de la dirección de la mirada. El último argumento desactiva el destello blanco de pantalla completa. El resto del efecto conserva el brillo y los cambios rápidos de color. Para incluir el destello, sustituye `false` por `true`.
+
+| Comando | Resultado |
+|---|---|
+| `/vfxevento punto_cero <x> <y> <z> [radio] [destello]` | Coloca el núcleo e inicia la secuencia completa. |
+| `/vfxevento punto_cero normal <x> <y> <z> [radio] [destello]` | Deja el núcleo en reposo con los filamentos en movimiento. |
+| `/vfxevento punto_cero sobrecarga` | Inicia o repite la secuencia en la posición actual con los mismos ajustes. |
+| `/vfxevento punto_cero restaurar` | Cancela la secuencia o retira la cúpula y vuelve al núcleo en reposo. |
+| `/vfxevento-disable punto_cero` | Retira el efecto por completo en el servidor. |
+
+El radio de la cúpula final admite de 8 a 128 bloques y vale 50 por defecto. Las ondas viajan más allá de ese radio. El destello está activado por defecto. Si usas bloques de comandos, utiliza impulsos individuales porque cada ejecución reinicia la secuencia.
+
+Los tres pulsos empiezan a los 0,25, 5,25 y 13,25 segundos a 20 ticks por segundo. El frente magenta y cian sigue las superficies visibles. El núcleo aumenta su brillo y el destello opcional ocupa la pantalla entre los segundos 14 y 18. Después queda una cúpula azul violeta inmóvil. Todo es visual, sin cambios de bloques, luz real, daño ni desplazamiento de jugadores.
+
+Solo hay un Punto Cero de evento en el servidor. Colocar otro sustituye al anterior. El servidor envía el instante de inicio a quienes entran durante la sesión y limpia el estado al apagarse. Instala la misma compilación en servidor y clientes. El efecto de un solo uso `/vfxonce punto_cero` sigue disponible por separado.
 
 ## Agujero negro celeste
 
@@ -103,13 +131,29 @@ Los efectos aparecen en los clientes de la misma dimensión que los jugadores se
 
 ## Efectos nuevos
 
-- `/vfx enable cloud_vortex` y `/vfx disable cloud_vortex`: vórtice de nubes rojo-anaranjadas en volumen 3D, con turbulencia y centro luminoso generados proceduralmente.
-- `/vfx enable starsspeed <color>`: cielo de color uniforme con estelas rápidas y luz en el horizonte. El color es opcional; por defecto, azul.
+- `/vfx enable cloud_vortex` y `/vfx disable cloud_vortex`: vórtice de nubes rojo-anaranjadas con rotación, pulsaciones, turbulencia y centro luminoso generados proceduralmente.
+- `/vfx enable starsspeed <color>`: estelas de este a oeste sobre el cielo actual. El color predeterminado es blanco.
 - `/vfx enable ground_aurora <x> <y> <z> <color>`: ondas de aurora sobre el terreno que se expanden desde el punto indicado.
 - `/vfx enable falling_stars` y `/vfx disable falling_stars`: lluvia de estrellas arcoíris diagonales.
 - `/vfx enable sky_portal` y `/vfx disable sky_portal`: portal cinematográfico en el cielo.
 
-## Efectos de evento globales\n\nEstos comandos funcionan en el servidor y se pueden ejecutar desde bloques de comandos. Cada orden se envía a los clientes conectados en la misma dimensión.\n\n- `/vfxevento anomalia <x> <y> <z>`: crea una columna de energía de 8 bloques renderizada con Photon. Sus capas cian y azules se deforman con turbulencia y rotación orbital, con acentos rosas y morados.\n- `/vfxevento-disable anomalia`: detiene las nuevas emisiones de todas las anomalías de esa dimensión y deja desvanecer las partículas Photon existentes.\n- `/vfxevento humo <x> <y> <z>`: inicia con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura Y indicada. Es de una sola ejecución.\n\nEjemplos:\n\n```text\n/vfxevento anomalia 100 64 -20\n/vfxevento-disable anomalia\n/vfxevento humo 100 64 -20\n```\n\n## Efectos de un solo uso
+## Efectos de evento globales
+
+Estos comandos funcionan en el servidor y se pueden ejecutar desde bloques de comandos. Cada orden se envía a los clientes conectados en la misma dimensión.
+
+- `/vfxevento anomalia <x> <y> <z>`: crea una columna de energía de 8 bloques renderizada con Photon. Sus capas cian y azules se deforman con turbulencia y rotación orbital, con acentos rosas y morados.
+- `/vfxevento-disable anomalia`: detiene las nuevas emisiones de todas las anomalías de esa dimensión y deja desvanecer las partículas Photon existentes.
+- `/vfxevento humo <x> <y> <z>`: inicia con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura Y indicada. Es de una sola ejecución.
+
+Ejemplos:
+
+```text
+/vfxevento anomalia 100 64 -20
+/vfxevento-disable anomalia
+/vfxevento humo 100 64 -20
+```
+
+## Efectos de un solo uso
 
 `/vfxonce scan <x> <y> <z> <color>` inicia un aro de escaneo desde las coordenadas indicadas. El aro se adapta al relieve del terreno cargado y termina solo; no hace falta ejecutar otro comando para detenerlo.
 

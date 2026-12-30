@@ -22,10 +22,12 @@ public final class VfxShaderLibrary {
     private static ShaderInstance basicColor;
     private static ShaderInstance blackHoleLensing;
     private static ShaderInstance portalWindow;
-    private static ShaderInstance cloudVortex;
+    private static ShaderInstance concert;
+    private static ShaderInstance zeroExplosion;
     private static ShaderInstance blackHoleSurface;
     private static ShaderInstance blackHoleDisk;
     private static ShaderInstance trampolineWave;
+    private static ShaderInstance zeroPoint;
 
     private VfxShaderLibrary() {
     }
@@ -49,10 +51,10 @@ public final class VfxShaderLibrary {
                 shader -> portalWindow = shader
         );
 
-        ResourceLocation vortexId = new ResourceLocation(VfxShadersMod.MOD_ID, "vfx/cloud_vortex");
+        ResourceLocation vortexId = ResourceLocation.fromNamespaceAndPath(VfxShadersMod.MOD_ID, "vfx/concert");
         event.registerShader(
                 new ShaderInstance(event.getResourceProvider(), vortexId, DefaultVertexFormat.POSITION_TEX),
-                shader -> cloudVortex = shader
+                shader -> concert = shader
         );
 
         ResourceLocation blackHoleSurfaceId = new ResourceLocation(VfxShadersMod.MOD_ID, "vfx/black_hole_surface");
@@ -73,6 +75,16 @@ public final class VfxShaderLibrary {
                 shader -> trampolineWave = shader
         );
 
+        ResourceLocation zeroPointId = ResourceLocation.fromNamespaceAndPath(VfxShadersMod.MOD_ID, "vfx/zero_point");
+        event.registerShader(
+                new ShaderInstance(event.getResourceProvider(), zeroPointId, DefaultVertexFormat.POSITION_TEX),
+                shader -> zeroPoint = shader
+        );
+
+        event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(VfxShadersMod.MOD_ID, "vfx/zero_explosion"),
+                DefaultVertexFormat.POSITION_TEX), shader -> zeroExplosion = shader);
+        com.mrlion303.vfxshadersmod.client.render.ZeroPointRenderer.releaseTarget();
         BlackHoleLensingPass.releaseTarget();
         com.mrlion303.vfxshadersmod.client.postprocess.TrampolineWaveDistortionPass.releaseTarget();
     }
@@ -92,9 +104,12 @@ public final class VfxShaderLibrary {
         return portalWindow;
     }
 
-    /** Shader volumétrico procedural para el vórtice de nubes. */
-    public static ShaderInstance cloudVortex() {
-        return cloudVortex;
+    public static ShaderInstance concert() {
+        return concert;
+    }
+
+    public static ShaderInstance zeroExplosion() {
+        return zeroExplosion;
     }
 
     /** Shader procedural del agujero negro celeste. */
@@ -110,5 +125,9 @@ public final class VfxShaderLibrary {
     /** Shader de pantalla que deforma las superficies alcanzadas por la onda. */
     public static ShaderInstance trampolineWave() {
         return trampolineWave;
+    }
+
+    public static ShaderInstance zeroPoint() {
+        return zeroPoint;
     }
 }

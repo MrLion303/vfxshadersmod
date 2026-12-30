@@ -1,4 +1,5 @@
 #version 150
+uniform vec4 ColorModulator;
 
 uniform sampler2D PortalSampler;
 uniform float PortalTime;
@@ -83,4 +84,5 @@ void main() {
 
     float edgeFade = 1.0 - smoothstep(0.965, 1.0, radius);
     fragColor = vec4(max(color, vec3(0.0)), edgeFade);
+    fragColor.a *= ColorModulator.a;
 }

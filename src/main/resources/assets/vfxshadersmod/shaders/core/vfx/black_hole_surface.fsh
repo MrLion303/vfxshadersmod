@@ -1,4 +1,5 @@
 #version 150
+uniform vec4 ColorModulator;
 
 uniform float BlackHoleTime;
 
@@ -86,4 +87,5 @@ void main() {
     alpha = max(alpha, max(photonRing * 0.99, innerGlow * 0.42));
     if (alpha < 0.012) discard;
     fragColor = vec4(max(color, vec3(0.0)), clamp(alpha, 0.0, 1.0));
+    fragColor.a *= ColorModulator.a;
 }

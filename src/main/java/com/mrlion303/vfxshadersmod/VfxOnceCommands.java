@@ -44,6 +44,18 @@ public final class VfxOnceCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("vfxonce")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("puntocero_pulso")
+                        .then(Commands.argument("posicion", Vec3Argument.vec3())
+                                .executes(c -> ZeroPointEvent.burst(c.getSource(),
+                                        Vec3Argument.getVec3(c, "posicion"), 100, "pulso1"))
+                                .then(Commands.argument("numero", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 3))
+                                        .executes(c -> ZeroPointEvent.burst(c.getSource(),
+                                                Vec3Argument.getVec3(c, "posicion"), 100, "pulso" +
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "numero"))))))
+                .then(Commands.literal("puntocero_explosion")
+                        .then(Commands.argument("posicion", Vec3Argument.vec3())
+                                .executes(c -> ZeroPointEvent.burst(c.getSource(),
+                                        Vec3Argument.getVec3(c, "posicion"), 100, "explosion"))))
                 .then(Commands.literal("scan")
                         .then(Commands.argument("position", Vec3Argument.vec3())
                                 .then(Commands.argument("color", StringArgumentType.word())
@@ -87,8 +99,8 @@ public final class VfxOnceCommands {
     private static int photonBurst(CommandContext<CommandSourceStack> context, String effect) {
         Vec3 position = Vec3Argument.getVec3(context, "posicion");
         ServerLevel level = context.getSource().getLevel();
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
-                VfxCommandPacket.PHOTON_ONCE, effect, level.dimension().location(), 0.0F, position));
+        VfxNetwork.broadcast(new VfxCommandPacket(
+                VfxCommandPacket.PHOTON_ONCE, effect, VfxCommandPacket.GLOBAL, 0.0F, position));
         String label = switch (effect) {
             case "confeti" -> "Confeti";
             case "confeti_celeste" -> "Confeti celeste";
@@ -120,10 +132,10 @@ public final class VfxOnceCommands {
 
         Vec3 position = Vec3Argument.getVec3(context, "position");
         ServerLevel level = context.getSource().getLevel();
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
+        VfxNetwork.broadcast(new VfxCommandPacket(
                 VfxCommandPacket.SCAN_ONCE,
                 effect,
-                level.dimension().location(),
+                VfxCommandPacket.GLOBAL,
                 0.0F,
                 position,
                 colorName
@@ -165,10 +177,10 @@ public final class VfxOnceCommands {
         // La potencia indica la altura aproximada del salto en bloques.
         ACTIVE_TRAMPOLIN_WAVES.add(new ActiveTrampolineWave(level, origin, power, radius, speed));
         String clientOptions = Float.toString(radius) + ";" + Float.toString(speed);
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
+        VfxNetwork.broadcast(new VfxCommandPacket(
                 VfxCommandPacket.TRAMPOLIN_ONCE,
                 "trampolin",
-                level.dimension().location(),
+                VfxCommandPacket.GLOBAL,
                 power,
                 origin,
                 clientOptions

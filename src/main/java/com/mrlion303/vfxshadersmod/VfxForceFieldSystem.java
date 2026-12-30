@@ -41,6 +41,12 @@ public final class VfxForceFieldSystem {
         BLACK_HOLES.remove(level);
     }
 
+    static synchronized void forEachBlackHole(java.util.function.BiConsumer<Vec3, Double> visitor) {
+        for (var fields : BLACK_HOLES.values()) {
+            for (var field : fields) visitor.accept(field.center(), field.diameter());
+        }
+    }
+
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         synchronized (VfxForceFieldSystem.class) {

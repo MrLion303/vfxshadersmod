@@ -15,6 +15,7 @@ import java.util.UUID;
 
 /** Almacén local de apariciones situadas en coordenadas del mundo. */
 public final class ClientWorldVfxInstances {
+    private static final Map<UUID, Long> STOPPING = new LinkedHashMap<>();
     private static final Map<UUID, WorldVfxInstance> INSTANCES = new LinkedHashMap<>();
 
     private ClientWorldVfxInstances() {
@@ -58,6 +59,7 @@ public final class ClientWorldVfxInstances {
     }
 
     public static boolean remove(UUID instanceId) {
+        STOPPING.remove(instanceId);
         WorldVfxInstance removed = INSTANCES.remove(instanceId);
         return removed != null;
     }
@@ -67,17 +69,31 @@ public final class ClientWorldVfxInstances {
                 .filter(instance -> instance.effectId().equals(effectId))
                 .map(WorldVfxInstance::instanceId)
                 .toList();
+        var level = Minecraft.getInstance().level;
         for (UUID id : removeIds) {
-            remove(id);
+            if (level == null) remove(id);
+            else STOPPING.putIfAbsent(id, level.getGameTime());
         }
         return removeIds.size();
+    }
+
+    public static void fadeAll() {
+        var level = Minecraft.getInstance().level;
+        if (level != null) INSTANCES.keySet().forEach(id -> STOPPING.putIfAbsent(id, level.getGameTime()));
+    }
+
+    public static float fade(WorldVfxInstance instance, long tick, float partial) {
+        float alpha = Math.min(1, (tick - instance.createdAtGameTime() + partial) / 16);
+        Long stop = STOPPING.get(instance.instanceId());
+        if (stop != null) alpha = Math.min(alpha, 1 - (tick - stop + partial) / 16);
+        return Math.max(0, alpha);
     }
 
     public static boolean hasInstances(EffectId effectId) {
         Level level = Minecraft.getInstance().level;
         return level != null && INSTANCES.values().stream()
                 .anyMatch(instance -> instance.effectId().equals(effectId)
-                        && instance.belongsTo(level)
+                        && instance.belongsTo(level) && !STOPPING.containsKey(instance.instanceId())
                         && !instance.isExpired(level.getGameTime()));
     }
 
@@ -111,7 +127,9 @@ public final class ClientWorldVfxInstances {
             return;
         }
         List<UUID> expired = INSTANCES.values().stream()
-                .filter(instance -> instance.belongsTo(level) && instance.isExpired(level.getGameTime()))
+                .filter(instance -> (instance.belongsTo(level) && instance.isExpired(level.getGameTime()))
+                        || (STOPPING.containsKey(instance.instanceId())
+                        && level.getGameTime() - STOPPING.get(instance.instanceId()) >= 16))
                 .map(WorldVfxInstance::instanceId)
                 .toList();
         for (UUID id : expired) {
@@ -121,6 +139,7 @@ public final class ClientWorldVfxInstances {
 
     public static void clear() {
         INSTANCES.clear();
+        STOPPING.clear();
     }
 
     public static int size() {

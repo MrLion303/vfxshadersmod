@@ -2,6 +2,17 @@
 
 Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1.20.1. Incluye geometría personalizada, VFX ambientales, objetos visuales colocados en coordenadas del mundo y pases GLSL de posprocesamiento.
 
+## Conciertos y eventos
+
+Consulta la [guía de concierto](docs/CONCIERTO.md) para instalar esta versión, combinar los efectos y probarlos con varios jugadores.
+
+- `/vfx enable music_horizon_bars 64` y `/vfx enable music_sync_bars 64` dibujan el ecualizador a la misma altura Y. El segundo usa el sonido del juego del cliente de referencia.
+- `/vfx enable oscilloscope`, `/vfx enable milkdrop` y `/vfx enable starfield` activan las tres escenas de concierto.
+- `/vfx enable galactic_sky` activa el cielo estrellado. `/vfx enable starspeed` añade las estelas al fondo actual.
+- `/vfxevento punto_cero pulso 1` lanza un pulso desde el núcleo. `/vfxonce puntocero_pulso ~ ~5 ~ 2` lanza otro sin núcleo.
+- `/vfxonce puntocero_explosion ~ ~15 ~-100` cambia temporalmente el cielo. Incluye destellos y un oscurecimiento.
+- `/vfxtp @s ~5 ~ ~ 90 0` teletransporta al ejecutor con una constelación de salida y un destello de llegada.
+
 ## Comandos
 
 - `/vfx list`: muestra los efectos disponibles.
@@ -22,7 +33,7 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfxmove waterwalk enable|disable <jugadores>` (también `caminar_agua`): permite caminar por la superficie del agua.
 - `/vfx enable cloud_vortex`: activa un vórtice de nubes rojo-anaranjadas en el cielo.
 - `/vfx enable rainbow_aurora_photon`: activa la variante independiente de la aurora hecha con partículas Photon.
-- `/vfx enable starsspeed <color>`: activa estelas estelares rápidas sobre un cielo tintado; el color es opcional (por defecto, azul).
+- `/vfx enable starsspeed <color>`: activa estelas estelares rápidas sobre el cielo existente. El color de las estelas es opcional y por defecto es blanco.
 - `/vfx enable ground_aurora <x> <y> <z> <color>`: extiende ondas luminosas sobre el suelo desde coordenadas dadas.
 - `/vfx enable falling_stars`: activa una lluvia continua de estrellas diagonales arcoíris.
 - `/vfx enable sky_portal`: abre un portal circular cinematográfico en el cielo.
@@ -32,10 +43,12 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 - `/vfxonce mini_punto_cero <x> <y> <z>`: versión compacta de Punto Cero; su escala actual es 10 veces mayor que la versión mini anterior, conservando ondas, esfera y rayos proporcionados. Es puramente visual.
 - `/vfxevento anomalia <x> <y> <z>`: levanta una anomalía energética de 8 bloques, construida con capas Photon cian y azules y acentos rosas y morados. Permanece activa hasta desactivarla.
 - `/vfxevento-disable anomalia`: desvanece todas las anomalías de la dimensión.
+- `/vfxevento punto_cero <x> <y> <z> [radio] [destello]` lanza la sobrecarga con tres pulsos y una cúpula final. Usa `50 false` para omitir el destello blanco.
+- `/vfxevento-disable punto_cero` retira el núcleo y la cúpula. Consulta [las fases y los comandos de Punto Cero](docs/COMANDOS.md#sobrecarga-del-punto-cero).
 - `/vfxevento humo <x> <y> <z>`: lanza con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura indicada.
 - `/vfxonce confeti_celeste <x> <y> <z>`: dispara una copia del cañón de confeti original, con partículas en distintos tonos celestes y la misma gravedad y rebote.
 
-Los comandos VFX están disponibles en el cliente y en el servidor. Desde bloques de comandos, el servidor envía las órdenes visuales a los clientes conectados en la misma dimensión. Los VFX de evento también se sincronizan mediante paquetes de servidor y se dibujan localmente en cada cliente. Instala el mod tanto en el servidor como en los clientes. Los comandos de servidor requieren permiso de operador de nivel 2. Los comandos de movimiento modifican únicamente a los jugadores seleccionados y se limpian al desconectarse.
+Las activaciones de /vfx, /vfxonce y el Punto Cero de evento se transmiten globalmente. La anomalía y el humo conservan su alcance por dimensión. /vfxlocal queda disponible para pruebas individuales. Instala el mod tanto en el servidor como en los clientes. Los comandos de servidor requieren permiso de operador de nivel 2. Los comandos de movimiento modifican únicamente a los jugadores seleccionados y se limpian al desconectarse.
 
 Ejemplos de bloque de comandos:
 
@@ -69,15 +82,19 @@ Usa `/vfx list` para consultar los efectos registrados. Los efectos globales se 
 | Identificador | Comando de activación | Qué hace |
 |---|---|---|
 | `demo_orbit` | `/vfx enable demo_orbit` | Anillos orbitales de demostración alrededor del jugador local. |
-| `music_horizon_bars` | `/vfx enable music_horizon_bars` | Barras geométricas de neón alrededor del horizonte. |
-| `music_sync_bars` | `/vfx enable music_sync_bars` | Barras que reaccionan al inicio de sonidos reproducidos en el cliente local. |
+| `music_horizon_bars` | `/vfx enable music_horizon_bars [Y]` | Barras de neón a la altura indicada y un ecualizador circular en el cenit. |
+| `music_sync_bars` | `/vfx enable music_sync_bars [Y]` | Las mismas barras se mueven para todos al ritmo del sonido de Minecraft de un cliente de referencia. |
+| `oscilloscope` | `/vfx enable oscilloscope` | Cuatro ondas en el horizonte y una curva de puntos en el cenit. |
+| `milkdrop` | `/vfx enable milkdrop` | Espiral de bandas de color que forma un túnel al mirar arriba. |
+| `starfield` | `/vfx enable starfield` | Estrellas que se desplazan desde el cenit hacia el horizonte. |
+| `galactic_sky` | `/vfx enable galactic_sky` | Cielo de estrellas y polvo galáctico que admite otras capas de concierto. |
 | `rainbow_aurora` | `/vfx enable rainbow_aurora` | Aurora arcoíris clásica con cortinas geométricas ondulantes. |
 | `rainbow_aurora_photon` | `/vfx enable rainbow_aurora_photon` | Variante independiente de aurora con bandas orbitales, bloom y estelas Photon. |
 | `rainbow_sky` | `/vfx enable rainbow_sky` | Cúpula celeste que cambia uniformemente entre los colores del arcoíris; no recolorea las nubes. |
 | `blackhole` | `/vfx enable blackhole <tamaño> <x> <y> <z>` | Agujero negro colocado en el mundo, con horizonte 3D y disco de acreción. En servidor aplica atracción suave a entidades cercanas. |
 | `blackhole_sky` | `/vfx enable blackhole_sky` | Agujero negro gigantesco fijo en el cielo, a 50° sobre el horizonte. |
-| `cloud_vortex` | `/vfx enable cloud_vortex` | Vórtice volumétrico de nubes rojo-anaranjadas con turbulencia y centro luminoso. |
-| `starsspeed` | `/vfx enable starsspeed [color]` | Campo de estrellas rápidas con estelas curvas y cielo tintado. Color opcional; azul por defecto. |
+| `cloud_vortex` | `/vfx enable cloud_vortex` | Vórtice de nubes rojizas al norte con pulsos de luz desde el centro. |
+| `starspeed` | `/vfx enable starspeed` o `/vfx enable starsspeed [color]` | Estelas de este a oeste alrededor del eje norte-sur. Son blancas por defecto y conservan el color del cielo. |
 | `ground_aurora` | `/vfx enable ground_aurora <x> <y> <z> <color>` | Ondas luminosas de aurora que se extienden sobre el terreno desde un punto. |
 | `falling_stars` | `/vfx enable falling_stars` | Lluvia continua de estrellas diagonales arcoíris con estelas y colisiones. |
 | `sky_portal` | `/vfx enable sky_portal` | Portal circular cinematográfico con interior galáctico. |
@@ -94,6 +111,8 @@ Estos comandos disparan una instancia temporal en las coordenadas indicadas. No 
 | Escaneo plano | `/vfxonce scan_portal <x> <y> <z> <color>` | Igual que `scan`, pero permanece a la altura Y indicada y no sigue la altura de los bloques. |
 | Trampolín | `/vfxonce trampolin <x> <y> <z> [potencia] [radio] [velocidad]` | Pulso circular que deforma visualmente el suelo y lanza a los jugadores cuando los alcanza. Valores predeterminados: potencia 12, radio 32 y velocidad 0.65. |
 | Punto Cero | `/vfxonce punto_cero <x> <y> <z>` | Descarga cósmica de gran escala con esfera, ondas en tres planos, halo celeste y filamentos eléctricos. |
+| Pulso sin núcleo | `/vfxonce puntocero_pulso <x> <y> <z> [n]` | Emite la onda 1, 2 o 3 desde las coordenadas elegidas. |
+| Explosión del Punto Cero | `/vfxonce puntocero_explosion <x> <y> <z>` | Secuencia de 17 segundos con grieta, onda, destellos y cambio temporal de cielo. |
 | Mini Punto Cero | `/vfxonce mini_punto_cero <x> <y> <z>` | Versión compacta de Punto Cero, con ondas, esfera y rayos a escala reducida. |
 | Confeti | `/vfxonce confeti <x> <y> <z>` | Cañón Photon que dispara confeti hacia arriba; cae por gravedad y rebota. |
 | Confeti celeste | `/vfxonce confeti_celeste <x> <y> <z>` | Misma emisión de confeti, con una paleta de tonos celestes. |
@@ -103,10 +122,13 @@ Los colores de los comandos que los aceptan incluyen `azul`, `celeste`, `cian`, 
 
 ### 3. Efectos de evento: `/vfxevento`
 
-Son efectos globales sincronizados por el servidor con los clientes de la misma dimensión.
+El Punto Cero se sincroniza entre todas las dimensiones. La anomalía y el humo conservan su alcance por dimensión.
 
 | Efecto | Comando | Qué hace | Cómo termina |
 |---|---|---|---|
+| Punto Cero | `/vfxevento punto_cero [normal] <x> <y> <z> [radio] [destello]` | Inicia la secuencia completa o, con `normal`, deja el núcleo en reposo. | `/vfxevento-disable punto_cero` |
+| Pulso manual | `/vfxevento punto_cero pulso <n>` | Emite el pulso 1, 2 o 3 desde el núcleo activo. | Vuelve al reposo. |
+| Sobrecarga | `/vfxevento punto_cero sobrecarga` | Inicia la secuencia sobre el núcleo activo. | `/vfxevento punto_cero restaurar` |
 | Anomalía | `/vfxevento anomalia <x> <y> <z>` | Estructura energética de 8 bloques, con capas cian/azules y acentos rosas/morados. | `/vfxevento-disable anomalia` |
 | Tsunami de humo | `/vfxevento humo <x> <y> <z>` | Frente circular de humo de hasta 15 bloques de altura y 200 de radio, expandiéndose horizontalmente. | Una sola ejecución; se desvanece al terminar. |
 
@@ -133,6 +155,8 @@ No son efectos puramente visuales: algunos modifican el movimiento real del juga
 | Caminar sobre agua | `/vfxmove waterwalk enable <jugadores>` | Permite caminar sobre la superficie del agua. También acepta el alias `caminar_agua`. |
 | Desactivar caminar sobre agua | `/vfxmove waterwalk disable <jugadores>` | Desactiva el efecto. |
 | Vuelo visual temporal | `/vfxmove volar <segundos> <jugadores>` | Coloca al jugador en una postura horizontal de vuelo, con brazos extendidos. No concede vuelo real ni cambia la física. Duración: 0.1–3600 segundos. |
+
+Para teletransportar con una constelación de salida, un rayo y un destello de llegada usa `/vfxtp <objetivos> <x> <y> <z> [yaw pitch]`. La [guía de concierto](docs/CONCIERTO.md) incluye ejemplos con selectores y coordenadas relativas.
 
 ### 6. Cámara: `/vfxcamara`
 
@@ -235,15 +259,15 @@ Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instal
 ## Efectos incluidos
 
 - **demo_orbit:** anillos orbitales nativos de Photon, con movimiento de partículas, bloom y estelas.
-- **music_horizon_bars:** barras geométricas originales alrededor del horizonte, con alturas y colores animados. Se conserva el renderizador previo a la migración a Photon; no analiza audio real.
-- **music_sync_bars (Barras Sync):** copia visual independiente que reacciona a los sonidos que empiezan a reproducirse en el cliente local. Se activa con `/vfx enable music_sync_bars` y se desactiva con `/vfx disable music_sync_bars`; no sincroniza los impulsos entre jugadores.
+- **music_horizon_bars** Ecualizador de movimiento continuo con una corona superior y columnas alrededor del horizonte.
+- **music_sync_bars** Comparte el renderizado de las barras del horizonte y responde a doce niveles de sonido sincronizados por el servidor.
 - **rainbow_aurora:** aurora arcoíris clásica con cortinas geométricas ondulantes y gradientes de color, restaurada a su renderizador original.
 - **rainbow_sky:** dibuja una cúpula celeste de color uniforme que va cambiando de azul a rojo y a los demás tonos del arcoíris. Cubre el cenit; actualmente no recolorea las nubes ni los bloques.
 - **blackhole:** agujero negro en coordenadas del mundo con horizonte negro compacto y disco de acreción blanco-dorado/naranja. En los comandos de servidor también aplica una atracción gravitacional suave a las entidades cercanas; el comando local solo representa el efecto visual. El pase de distorsión de pantalla está implementado, pero actualmente no se conecta al renderizado.
 - **blackhole_sky:** versión gigantesca colocada en el cielo, renderizada con geometría y shaders propios. No inicia un preset de partículas Photon; los agujeros negros colocados tampoco añaden emisores Photon duplicados al disco de acreción.
-- **cloud_vortex:** vórtice de nubes rojo-anaranjadas con raymarching volumétrico 3D y ruido fractal generado en GLSL. Actualmente no consume la imagen guía como textura ni inicia un preset Photon adicional.
+- **cloud_vortex** Nubes naranja rojizas en rotación al norte, con una pulsación que sale del centro.
 - **rainbow_aurora_photon:** variante independiente de la aurora arcoíris, con bandas orbitales, bloom y estelas largas de Photon.
-- **starsspeed:** campo original de estrellas veloces y estelas curvas sobre una cúpula celeste tintada. Permite seleccionar el color y conserva el renderer previo a Photon.
+- **starsspeed** Estelas alrededor del eje norte-sur. El color de fondo se conserva.
 - **ground_aurora:** ondas Photon de radio creciente acompañadas por bandas propias que se adaptan al relieve; permite personalizar el color.
 - **falling_stars:** lluvia de partículas arcoíris de Photon con estelas y colisiones que retiran las estrellas al tocar el terreno.
 - **sky_portal:** ventana galáctica con shader propio y geometría de apertura. Usa `panorama_overlay.png` si está presente; si falta, el shader crea un interior procedural. No inicia un preset Photon adicional.
@@ -262,7 +286,7 @@ Consulta [la guía de instalación y pruebas de Photon](docs/PROBAR_PHOTON.md) p
 
 ## Motor Photon real
 
-El mod usa **Photon para Forge 1.20.1, versión 1.1.17**, como motor real de partículas. Los emisores, formas, curvas de escala, rotación orbital, bloom y estelas se construyen con la API de Photon. Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` usan Photon como renderizador principal. Las barras musicales, la aurora clásica y `starsspeed` conservan sus renderizadores originales; el vórtice usa volumen 3D propio junto con partículas Photon, y otros efectos combinan Photon con shaders o geometría especializada.
+El mod usa **Photon para Forge 1.20.1, versión 1.1.17**, como motor real de partículas. Los emisores, formas, curvas de escala, rotación orbital, bloom y estelas se construyen con la API de Photon. Las órbitas, la lluvia de estrellas y `rainbow_aurora_photon` usan Photon como renderizador principal. Las capas de concierto, el cielo galáctico, las estelas y el vórtice comparten un pase GLSL. Los otros efectos combinan geometría, shaders y emisores especializados.
 
 Photon debe estar instalado junto con este mod. [Proyecto oficial de Photon](https://github.com/Low-Drag-MC/Photon) · [Versión Forge 1.20.1](https://modrinth.com/mod/photon-editor/version/mc1.20.1-1.1.17-forge).
 

@@ -1,4 +1,5 @@
 {
+  "blend": {"func":"add","srcrgb":"srcalpha","dstrgb":"1-srcalpha"},
   "vertex": "vfxshadersmod:vfx/portal_window",
   "fragment": "vfxshadersmod:vfx/portal_window",
   "attributes": [
@@ -11,6 +12,7 @@
     }
   ],
   "uniforms": [
+    {"name":"ColorModulator","type":"float","count":4,"values":[1,1,1,1]},
     {
       "name": "PortalTime",
       "type": "float",

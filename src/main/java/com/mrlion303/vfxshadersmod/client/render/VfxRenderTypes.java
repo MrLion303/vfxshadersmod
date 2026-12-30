@@ -220,22 +220,6 @@ public final class VfxRenderTypes extends RenderType {
                     .createCompositeState(false)
     );
 
-    private static final RenderType CLOUD_QUADS = RenderType.create(
-            VfxShadersMod.MOD_ID + ":cloud_vortex_quads",
-            DefaultVertexFormat.POSITION_TEX,
-            VertexFormat.Mode.QUADS,
-            4096,
-            false,
-            false,
-            CompositeState.builder()
-                    .setShaderState(new ShaderStateShard(VfxShaderLibrary::cloudVortex))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(NO_CULL)
-                    .setDepthTestState(NO_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setOutputState(MAIN_TARGET)
-                    .createCompositeState(false)
-    );
 
     private static final RenderType BLACK_HOLE_SKY_QUADS = RenderType.create(
             VfxShadersMod.MOD_ID + ":black_hole_sky_quads",
@@ -422,8 +406,4 @@ public final class VfxRenderTypes extends RenderType {
         return SKY_QUADS;
     }
 
-    /** Plano texturizado con nubes procedurales giratorias. */
-    public static RenderType cloudQuads() {
-        return CLOUD_QUADS;
-    }
 }
