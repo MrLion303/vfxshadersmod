@@ -52,10 +52,18 @@ public final class ClientVfxManager {
     }
 
     public static Result enable(EffectId id, Vec3 activationOrigin) {
+        return enable(id, activationOrigin, 0);
+    }
+
+    static Result enable(EffectId id, Vec3 activationOrigin, float stageHeight) {
         if (!EffectRegistry.ids().contains(id)) {
             return Result.UNKNOWN_EFFECT;
         }
         if (STOPPING.remove(id)) stopNow(id);
+        if (stageHeight > 0 && ACTIVE.get(id) instanceof ConcertLayers layer) {
+            layer.position(activationOrigin, stageHeight);
+            return Result.SUCCESS;
+        }
         if (isActive(id)) {
             return Result.ALREADY_ACTIVE;
         }
@@ -73,7 +81,7 @@ public final class ClientVfxManager {
 
         EffectContext context = EffectContext.fromLevel(level);
         configureActivationOrigin(id, activationOrigin);
-        if (effect instanceof ConcertLayers layer) layer.position(activationOrigin);
+        if (effect instanceof ConcertLayers layer) layer.position(activationOrigin, stageHeight);
         try {
             effect.onStart(context);
             ACTIVE.put(id, effect);

@@ -2,11 +2,11 @@
 
 ## Instalación
 
-Usa Minecraft Java 1.20.1, Forge 47.4.18, Java 17, Photon 1.1.17 y sus dependencias (el proyecto compila con LowDragLib 1.0.42). Sustituye el JAR anterior del mod en el servidor y en cada cliente. El protocolo de red ahora es 5. No instales las dos compilaciones a la vez.
+Usa Minecraft Java 1.20.1, Forge 47.4.18, Java 17, Photon 1.1.17 y sus dependencias (el proyecto compila con LowDragLib 1.0.42). Sustituye el JAR anterior del mod en el servidor y en cada cliente. El protocolo de red es 6. Todos los clientes y el servidor necesitan la misma versión para compartir la geometría y las dos variantes de la explosión. No instales las dos compilaciones a la vez.
 
 Los comandos de servidor requieren nivel de operador 2. Los visuales de concierto, el Punto Cero y las trazas de teletransporte se envían a todos los clientes conectados, incluso en otras dimensiones. Los efectos de posición respetan la distancia a la cámara y la oclusión. No mueven al espectador para colocarlo delante de la escena. Los eventos preexistentes de anomalía y humo conservan su alcance por dimensión. Para actuaciones usa `/vfx`, ya que `/vfxlocal` sigue reservado a pruebas locales.
 
-**Aviso de brillo.** Hay cambios rápidos de color y destellos a pantalla completa en las explosiones. En la sobrecarga puedes desactivar el blanco con `false`. La explosión independiente incluye destellos y un oscurecimiento temporal.
+**Aviso de brillo.** Hay cambios rápidos de color y destellos a pantalla completa en las explosiones. En la sobrecarga puedes desactivar el blanco con `false`. La explosión normal incluye destellos y un oscurecimiento temporal. La versión sin apagón mantiene los destellos.
 
 ## Montaje de ejemplo
 
@@ -31,15 +31,36 @@ Sitúate en una zona abierta, cerca de Y 70. Lanza cada orden una sola vez. Las 
 |---|---|
 | `music_horizon_bars [Y]` | Columnas de azul a amarillo y fucsia, remate blanco y ecualizador circular en el cenit. Movimiento continuo. |
 | `music_sync_bars [Y]` | El mismo dibujo, con alturas controladas por el sonido de Minecraft. En silencio queda una base baja. |
-| `oscilloscope` | Cuatro ondas luminosas alrededor del horizonte y una curva de puntos sobre la cabeza. |
-| `milkdrop` | Bandas de color que suben en espiral y forman un túnel de anillos al mirar arriba. |
-| `starfield` | Estrellas que se alejan del cenit en dirección al horizonte. |
+| `oscilloscope [Y]` | Cuatro ondas luminosas alrededor del horizonte y una curva de puntos sobre la cabeza. |
+| `milkdrop [Y]` | Bandas de color que suben en espiral y forman un túnel de anillos al mirar arriba. |
+| `starfield [Y]` | Estrellas que se alejan del cenit en dirección al horizonte. |
 | `starspeed` o `starsspeed` | Estelas blancas que van del este al oeste en torno al eje norte-sur. El nombre anterior `starsspeed` sigue admitiendo un color de estela. |
 | `cloud_vortex` | Remolino naranja y rojo hacia el norte, elevado unos 28 grados, con pulsos que recorren las nubes. |
 | `galactic_sky` | Cielo de estrellas y polvo galáctico. |
 | `rainbow_sky` | Cielo de color cambiante. |
 
-Cada efecto se controla con `/vfx enable <nombre>`, `/vfx disable <nombre>` y `/vfx toggle <nombre>`. Si omites la Y de las barras, se adopta la altura de quien ejecuta la orden. El horizonte se dibuja a una distancia aparente de 192 bloques alrededor de cada cámara. Las barras mantienen la altura absoluta al volar. Repite `enable` con otra Y para recolocarlas.
+### Posición fija del concierto
+
+Las dos barras, `oscilloscope`, `milkdrop` y `starfield` usan la misma sintaxis. Cada una conserva su propio centro, base y techo en el mundo. El servidor los transmite también a los jugadores que entran después.
+
+| Orden | Dónde se coloca |
+|---|---|
+| `/vfx enable milkdrop` | Centro X y Z del ejecutor y base en el límite inferior de su dimensión (Y −64 en el mundo normal). |
+| `/vfx enable milkdrop -59` | Mismo criterio para X y Z, con la base fija en Y −59. |
+| `/vfx enable milkdrop 8 -59 8` | Centro y altura exactos, aunque ejecutes la orden desde otro lugar. |
+| `/vfx status milkdrop` | Muestra el centro de la base y la Y del techo. |
+| `/vfx disable milkdrop` | Retira solo esta capa con un fundido. |
+
+Para superponer varias capas en el mismo lugar, usa las mismas tres coordenadas en cada orden. Las tres coordenadas aceptan `~` y `^`. Si usas solo la altura, escribe un número absoluto. Repite `enable` para recolocar una capa. Con `toggle` se apaga o se vuelve a activar con la posición predeterminada.
+
+El escenario es un cilindro visual de radio 192 bloques. La base marca dónde empieza el dibujo y el techo queda a la altura máxima de construcción, con una separación mínima de 192 bloques si la base es muy alta. En el mundo normal, con base −59, el techo queda en Y 320. El anillo y las figuras superiores ocupan el techo. Al subir, bajar o apartarte del centro cambia la perspectiva. Las luces permanecen en su sitio. No se crean bloques. Fuera del escenario hay que mirar hacia él para ver las figuras. Las estelas `starspeed` y el vórtice `cloud_vortex` conservan sus direcciones celestes.
+
+```text
+/vfx enable music_sync_bars 8 -59 8
+/vfx enable oscilloscope 8 -59 8
+/vfx enable milkdrop 8 -59 8
+/vfx enable starfield 8 -59 8
+```
 
 El cliente de quien activa las barras sincronizadas analiza los sonidos de Minecraft. Si se usa la consola o un bloque de comandos, el servidor elige al primer jugador disponible y elige otro si sale. Los efectos breves generan impulsos por tono y volumen. El cliente analiza doce bandas del recurso OGG de la música o del disco en reproducción. Las fuentes dinámicas sin archivo pueden producir solo el impulso inicial. Cada envío al servidor contiene doce intensidades, hasta diez veces por segundo. No se transmite audio ni se usa el micrófono.
 
@@ -77,10 +98,11 @@ Para emitir una onda sin núcleo en cualquier punto usa `/vfxonce puntocero_puls
 
 ```text
 /vfxonce puntocero_pulso ~ ~8 ~-60 2
-/vfxonce puntocero_explosion ~ ~15 ~-100
+/vfxonce puntocero_explosion 8 -59 8
+/vfxonce puntocero_explosion_sin_apagon 8 -59 8
 ```
 
-La explosión dura 17 segundos a 20 TPS. Incluye la grieta, el haz rojo, la onda azul, los filamentos violetas, el destello, el túnel y el cierre en una línea de luz. No hay daño ni cambios de bloques. El efecto Photon anterior `/vfxonce punto_cero` se conserva.
+Elige una sola de las dos explosiones. La original dura 17 segundos a 20 TPS. Incluye la grieta, el haz rojo, la onda azul, los filamentos violetas, el destello, el túnel y el cierre en una línea de luz. La variante `puntocero_explosion_sin_apagon` conserva el impacto, los destellos y el túnel, pero deja ver el mundo mientras se cierra la línea de luz. No hay daño ni cambios de bloques. El efecto Photon anterior `/vfxonce punto_cero` se conserva.
 
 ## Teletransporte
 
@@ -98,7 +120,7 @@ La explosión dura 17 segundos a 20 TPS. Incluye la grieta, el haz rojo, la onda
 /execute as @a[tag=artista] at @s run vfxtp @s ~5 ~ ~
 ```
 
-Las coordenadas relativas se calculan desde el origen del comando. El último ejemplo desplaza a cada artista respecto a su propia posición. Si se omite la rotación se conserva la orientación. El modelo de cada entidad deja una constelación celeste, un haz marca el recorrido y el destello de llegada dura 10 ticks. En modelos cuyo renderizador no expone vértices utilizables se dibuja una silueta simple ajustada al tamaño.
+Las coordenadas relativas se calculan desde el origen del comando. El último ejemplo desplaza a cada artista respecto a su propia posición. Si se omite la rotación se conserva la orientación. El modelo de cada entidad deja una constelación celeste, un haz marca el recorrido y el destello de llegada dura 10 ticks. En primera persona, quien se teletransporta ve destellos celestes y violetas alrededor de la mira durante la llegada. En modelos cuyo renderizador no expone vértices utilizables se dibuja una silueta simple ajustada al tamaño.
 
 ## Comprobación en una partida
 

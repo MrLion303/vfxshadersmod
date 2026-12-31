@@ -8,6 +8,10 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Las �
 |---|---|
 | `/vfx list` | Enumera los VFX incluidos |
 | `/vfx enable <efecto>` | Activa un efecto |
+| `/vfx enable <concierto> [Y]` | Fija la altura de la base. Sin Y usa el límite inferior de la dimensión. |
+| `/vfx enable <concierto> <x> <y> <z>` | Fija el centro de la base. Por ejemplo, `/vfx enable music_sync_bars 8 -59 8`. |
+| `/vfxonce puntocero_explosion <x> <y> <z>` | Explosión con cierre a negro. |
+| `/vfxonce puntocero_explosion_sin_apagon <x> <y> <z>` | Explosión con destellos y regreso directo al mundo. |
 | `/vfx disable <efecto>` | Desactiva un efecto |
 | `/vfx toggle <efecto>` | Alterna su estado |
 | `/vfx status <efecto>` | Muestra el estado de la última orden del servidor |
@@ -87,7 +91,7 @@ Los VFX se renderizan en cada cliente; el servidor sincroniza las órdenes, no b
 ## Efectos incluidos
 
 - `demo_orbit`: anillos de demostración alrededor del jugador local.
-- `music_horizon_bars`: barras de neón alrededor del horizonte.
+- Los efectos de concierto `music_horizon_bars`, `music_sync_bars`, `milkdrop`, `oscilloscope` y `starfield` admiten una Y o un centro fijo. Consulta la [guía de concierto](CONCIERTO.md).
 - `rainbow_aurora`: cortinas de luz arcoíris del renderizador clásico.
 - `rainbow_aurora_photon`: variante separada de partículas y estelas Photon.
 - `rainbow_sky`: cúpula de cielo de color uniforme, alternando tonos del arcoíris; no recolorea las nubes.

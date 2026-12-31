@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
+import com.mrlion303.vfxshadersmod.ConcertStage;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHoleEffect;
 import com.mrlion303.vfxshadersmod.client.effect.BlackHolePlacement;
 import com.mrlion303.vfxshadersmod.client.effect.ConcertLayers;
@@ -33,7 +34,7 @@ public final class ClientVfxCommands {
                 .executes(ClientVfxCommands::help)
                 .then(Commands.literal("help").executes(ClientVfxCommands::help))
                 .then(Commands.literal("list").executes(ClientVfxCommands::list))
-                .then(Commands.literal("enable")
+                .then(ConcertStage.enable(ClientVfxCommands::enableStage)
                         .then(Commands.literal("blackhole")
                                 .executes(ClientVfxCommands::blackHoleUsage)
                                 .then(Commands.argument("diameter", FloatArgumentType.floatArg(
@@ -76,6 +77,19 @@ public final class ClientVfxCommands {
                                 .executes(ClientVfxCommands::status))));
     }
 
+    private static int enableStage(CommandSourceStack source, String effect, Vec3 anchor) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return 0;
+        Vec3 at = source.getPosition();
+        Vec3 base = anchor != null ? anchor : new Vec3(at.x, level.getMinBuildHeight(), at.z);
+        if (!Double.isFinite(base.lengthSqr()) || Math.abs(base.y) > 4096) return 0;
+        var id = EffectId.of(VfxShadersMod.MOD_ID, effect);
+        var result = ClientVfxManager.enable(id, base, ConcertStage.height(base.y, level.getMaxBuildHeight()));
+        if (result != ClientVfxManager.Result.SUCCESS) return 0;
+        source.sendSuccess(() -> Component.literal(effect + " local con base en " + base), false);
+        return 1;
+    }
+
     private static int help(CommandContext<CommandSourceStack> context) {
         var source = context.getSource();
         source.sendSuccess(() -> Component.literal("VFX Shaders Mod — comandos"), false);
@@ -91,7 +105,7 @@ public final class ClientVfxCommands {
         source.sendSuccess(() -> Component.literal("/vfxlocal disable blackhole — elimina todos los agujeros negros colocados"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal enable blackhole_sky — activa el agujero celeste gigante a 50 grados sobre el horizonte"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal enable rainbow_sky — cambia todo el cielo y las nubes por colores uniformes del arcoíris"), false);
-        source.sendSuccess(() -> Component.literal("Los bloques de comandos también pueden ejecutar /vfx; las órdenes se replican a los clientes de la dimensión."), false);
+        source.sendSuccess(() -> Component.literal("Los bloques de comandos también pueden ejecutar /vfx; las órdenes se replican a todos los clientes."), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal toggle <efecto> — alterna su estado"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal status <efecto> — consulta el estado"), false);
         source.sendSuccess(() -> Component.literal("/vfxlocal disable all — limpia los efectos globales y las instancias colocadas de este cliente"), false);

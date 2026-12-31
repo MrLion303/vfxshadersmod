@@ -8,7 +8,7 @@
 
 `PhotonEffectBridge` construye efectos con las clases oficiales `FX`, `FXEffect`, `ParticleEmitter` y `ParticleConfig` de Photon 1.1.17 para Forge 1.20.1. Los emisores, las formas, el movimiento orbital, el bloom y las estelas se procesan en el runtime de Photon; no es una imitación con un renderer propio.
 
-La integración es selectiva: `demo_orbit`, `falling_stars` y `rainbow_aurora_photon` usan Photon como renderer principal. `music_horizon_bars`, `music_sync_bars`, `rainbow_aurora`, `rainbow_sky`, `blackhole_sky`, `cloud_vortex`, `starsspeed` y `sky_portal` se dibujan con sus renderizadores propios y no inician un preset Photon adicional. En `starsspeed`, el renderer propio dibuja tanto las estrellas como el tinte global del cielo.
+La integración es selectiva: `demo_orbit`, `falling_stars` y `rainbow_aurora_photon` usan Photon como renderer principal. `music_horizon_bars`, `music_sync_bars`, `rainbow_aurora`, `rainbow_sky`, `blackhole_sky`, `cloud_vortex`, `starsspeed` y `sky_portal` se dibujan con sus renderizadores propios y no inician un preset Photon adicional. Las estelas de `starsspeed` respetan el color del cielo. Las cinco capas de concierto calculan la intersección con una pared cilíndrica y un techo fijos en el mundo. El servidor sincroniza el centro y la altura del escenario al activar y al entrar en la partida.
 
 Las ondas de `ground_aurora`, `scan` y `trampolin` combinan emisores Photon con superficies propias que siguen el relieve; el trampolín también conserva la mecánica de impulso del servidor. Los agujeros negros colocados usan geometría y posprocesamiento GLSL propios. El portal y el cielo arcoíris también usan shaders especializados, porque Photon no sustituye sus cambios de escena.
 

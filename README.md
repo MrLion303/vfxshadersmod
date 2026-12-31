@@ -7,10 +7,12 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 Consulta la [guía de concierto](docs/CONCIERTO.md) para instalar esta versión, combinar los efectos y probarlos con varios jugadores.
 
 - `/vfx enable music_horizon_bars 64` y `/vfx enable music_sync_bars 64` dibujan el ecualizador a la misma altura Y. El segundo usa el sonido del juego del cliente de referencia.
-- `/vfx enable oscilloscope`, `/vfx enable milkdrop` y `/vfx enable starfield` activan las tres escenas de concierto.
+- Las dos barras, `oscilloscope`, `milkdrop` y `starfield` quedan fijas en el mundo. Con `/vfx enable milkdrop` la base está en el límite inferior de la dimensión. Con `/vfx enable milkdrop -59` eliges la altura y con `/vfx enable milkdrop 8 -59 8` fijas el centro completo. Consulta el ancla con `/vfx status milkdrop`.
+- Usa el mismo JAR en el servidor y en todos los clientes. Esta versión utiliza el protocolo 6.
 - `/vfx enable galactic_sky` activa el cielo estrellado. `/vfx enable starspeed` añade las estelas al fondo actual.
 - `/vfxevento punto_cero pulso 1` lanza un pulso desde el núcleo. `/vfxonce puntocero_pulso ~ ~5 ~ 2` lanza otro sin núcleo.
 - `/vfxonce puntocero_explosion ~ ~15 ~-100` cambia temporalmente el cielo. Incluye destellos y un oscurecimiento.
+- `/vfxonce puntocero_explosion_sin_apagon 8 -59 8` conserva el destello y el túnel, y devuelve el mundo sin fundir a negro.
 - `/vfxtp @s ~5 ~ ~ 90 0` teletransporta al ejecutor con una constelación de salida y un destello de llegada.
 
 ## Comandos
@@ -82,11 +84,11 @@ Usa `/vfx list` para consultar los efectos registrados. Los efectos globales se 
 | Identificador | Comando de activación | Qué hace |
 |---|---|---|
 | `demo_orbit` | `/vfx enable demo_orbit` | Anillos orbitales de demostración alrededor del jugador local. |
-| `music_horizon_bars` | `/vfx enable music_horizon_bars [Y]` | Barras de neón a la altura indicada y un ecualizador circular en el cenit. |
-| `music_sync_bars` | `/vfx enable music_sync_bars [Y]` | Las mismas barras se mueven para todos al ritmo del sonido de Minecraft de un cliente de referencia. |
-| `oscilloscope` | `/vfx enable oscilloscope` | Cuatro ondas en el horizonte y una curva de puntos en el cenit. |
-| `milkdrop` | `/vfx enable milkdrop` | Espiral de bandas de color que forma un túnel al mirar arriba. |
-| `starfield` | `/vfx enable starfield` | Estrellas que se desplazan desde el cenit hacia el horizonte. |
+| `music_horizon_bars` | `/vfx enable music_horizon_bars [Y]` o `/vfx enable music_horizon_bars <X Y Z>` | Barras de neón a la altura indicada y un ecualizador circular en el cenit. |
+| `music_sync_bars` | `/vfx enable music_sync_bars [Y]` o `/vfx enable music_sync_bars <X Y Z>` | Las mismas barras se mueven para todos al ritmo del sonido de Minecraft de un cliente de referencia. |
+| `oscilloscope` | `/vfx enable oscilloscope [Y]` o `/vfx enable oscilloscope <X Y Z>` | Cuatro ondas en el horizonte y una curva de puntos en el cenit. |
+| `milkdrop` | `/vfx enable milkdrop [Y]` o `/vfx enable milkdrop <X Y Z>` | Espiral de bandas de color que forma un túnel al mirar arriba. |
+| `starfield` | `/vfx enable starfield [Y]` o `/vfx enable starfield <X Y Z>` | Estrellas que se desplazan desde el cenit hacia el horizonte. |
 | `galactic_sky` | `/vfx enable galactic_sky` | Cielo de estrellas y polvo galáctico que admite otras capas de concierto. |
 | `rainbow_aurora` | `/vfx enable rainbow_aurora` | Aurora arcoíris clásica con cortinas geométricas ondulantes. |
 | `rainbow_aurora_photon` | `/vfx enable rainbow_aurora_photon` | Variante independiente de aurora con bandas orbitales, bloom y estelas Photon. |
@@ -113,6 +115,7 @@ Estos comandos disparan una instancia temporal en las coordenadas indicadas. No 
 | Punto Cero | `/vfxonce punto_cero <x> <y> <z>` | Descarga cósmica de gran escala con esfera, ondas en tres planos, halo celeste y filamentos eléctricos. |
 | Pulso sin núcleo | `/vfxonce puntocero_pulso <x> <y> <z> [n]` | Emite la onda 1, 2 o 3 desde las coordenadas elegidas. |
 | Explosión del Punto Cero | `/vfxonce puntocero_explosion <x> <y> <z>` | Secuencia de 17 segundos con grieta, onda, destellos y cambio temporal de cielo. |
+| Explosión sin apagón | `/vfxonce puntocero_explosion_sin_apagon <x> <y> <z>` | La misma secuencia con destellos y túnel, sin el cierre a negro. |
 | Mini Punto Cero | `/vfxonce mini_punto_cero <x> <y> <z>` | Versión compacta de Punto Cero, con ondas, esfera y rayos a escala reducida. |
 | Confeti | `/vfxonce confeti <x> <y> <z>` | Cañón Photon que dispara confeti hacia arriba; cae por gravedad y rebota. |
 | Confeti celeste | `/vfxonce confeti_celeste <x> <y> <z>` | Misma emisión de confeti, con una paleta de tonos celestes. |

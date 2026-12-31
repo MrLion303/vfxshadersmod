@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mrlion303.vfxshadersmod.VfxShadersMod;
+import com.mrlion303.vfxshadersmod.ConcertStage;
 import com.mrlion303.vfxshadersmod.client.ConcertAudio;
 import com.mrlion303.vfxshadersmod.client.shader.VfxShaderLibrary;
 import com.mrlion303.vfxshadersmod.core.effect.*;
@@ -32,7 +33,8 @@ public final class ConcertLayers implements VfxEffect {
     private static int trailColor = 0xFFFFFF;
     private final EffectId id;
     private final String name;
-    private double y = Double.NaN;
+    private Vec3 anchor;
+    private float height;
     private boolean active;
     private float opacity;
 
@@ -51,12 +53,22 @@ public final class ConcertLayers implements VfxEffect {
     }
 
     public static void configureColor(int rgb) { trailColor = rgb; }
-    public void position(Vec3 anchor) { if (anchor != null) y = anchor.y; }
+    public void position(Vec3 base, float stageHeight) {
+        anchor = base;
+        height = stageHeight;
+    }
     public EffectId id() { return id; }
     public void tick(EffectContext context) {}
 
     public void onStart(EffectContext context) {
-        if (Double.isNaN(y)) y = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().y;
+        if (ConcertStage.EFFECTS.contains(name) && (anchor == null || height <= 0)) {
+            // Prueba local sin coordenadas. Solo se consulta la posición al activar la capa.
+            var mc = Minecraft.getInstance();
+            if (mc.level == null) return;
+            Vec3 at = mc.gameRenderer.getMainCamera().getPosition();
+            anchor = new Vec3(at.x, mc.level.getMinBuildHeight(), at.z);
+            height = ConcertStage.height(anchor.y, mc.level.getMaxBuildHeight());
+        }
         ConcertLayers previous = LAYERS.put(name, this);
         if (previous != null) opacity = previous.opacity;
         active = true;
@@ -80,9 +92,14 @@ public final class ConcertLayers implements VfxEffect {
         return v * v * (3 - 2 * v);
     }
 
-    private static float base(String name, double cameraY) {
+    private static void stage(ShaderInstance shader, String uniform, String name, Vec3 eye) {
         var layer = LAYERS.get(name);
-        return layer == null ? 0 : (float) ((layer.y - cameraY) / 192);
+        if (layer == null || layer.anchor == null) return;
+        // Restar en doble precisión evita que las luces tiemblen lejos del origen del mundo.
+        float radius = ConcertStage.RADIUS;
+        Vec3 offset = eye.subtract(layer.anchor);
+        shader.safeGetUniform(uniform).set((float) (offset.x / radius), (float) (offset.y / radius),
+                (float) (offset.z / radius), layer.height / radius);
     }
 
     public static void render(RenderLevelStageEvent event) {
@@ -94,14 +111,20 @@ public final class ConcertLayers implements VfxEffect {
         float bars = amount("music_horizon_bars"), sync = amount("music_sync_bars");
         float osc = amount("oscilloscope"), milk = amount("milkdrop"), stars = amount("starfield");
         if (tint && bars + sync + osc + milk + stars == 0) return;
-        double eyeY = event.getCamera().getPosition().y;
+        Vec3 eye = event.getCamera().getPosition();
         float clock = ((level.getGameTime() % 72000) + event.getPartialTick()) / 20;
         shader.safeGetUniform("ClipToWorld").set(new Matrix4f(RenderSystem.getInverseViewRotationMatrix())
                 .mul(new Matrix4f(event.getProjectionMatrix()).invert()));
         shader.safeGetUniform("Shows").set(bars, sync, osc, milk);
         shader.safeGetUniform("Sky").set(stars, amount("starsspeed"), amount("cloud_vortex"), amount("galactic_sky"));
-        shader.safeGetUniform("Params").set(clock, base("music_horizon_bars", eyeY),
-                base("music_sync_bars", eyeY), tint ? 1F : 0F);
+        shader.safeGetUniform("Params").set(clock, tint ? 1F : 0F);
+        if (!tint) {
+            stage(shader, "StageBars", "music_horizon_bars", eye);
+            stage(shader, "StageSync", "music_sync_bars", eye);
+            stage(shader, "StageScope", "oscilloscope", eye);
+            stage(shader, "StageMilk", "milkdrop", eye);
+            stage(shader, "StageField", "starfield", eye);
+        }
         shader.safeGetUniform("TrailColor").set(((trailColor >> 16) & 255) / 255F,
                 ((trailColor >> 8) & 255) / 255F, (trailColor & 255) / 255F, amount("rainbow_sky"));
         ConcertAudio.uniforms(shader);

@@ -48,6 +48,7 @@ public final class ZeroPointRenderer {
             case "pulso2" -> 2;
             case "pulso3" -> 3;
             case "explosion" -> 4;
+            case "explosion_sin_apagon" -> 5;
             default -> 0;
         };
     }
@@ -58,7 +59,7 @@ public final class ZeroPointRenderer {
         try {
             return switch (packet.effect()) {
                 case "normal", "normal_suave", "sobrecarga", "sobrecarga_suave",
-                     "pulso1", "pulso2", "pulso3", "explosion" ->
+                     "pulso1", "pulso2", "pulso3", "explosion", "explosion_sin_apagon" ->
                         new ZeroPointRenderer(packet, Long.parseLong(packet.option()));
                 default -> null;
             };
@@ -76,9 +77,13 @@ public final class ZeroPointRenderer {
         if (stopTick < 0) stopTick = now;
     }
 
+    private boolean explosion() {
+        return mode == 4 || mode == 5;
+    }
+
     public boolean finished(long now) {
         return (stopTick >= 0 && now - stopTick >= 12)
-                || (mode != 0 && now - startTick >= (mode == 4 ? 340 : 102));
+                || (mode != 0 && now - startTick >= (explosion() ? 340 : 102));
     }
 
     public static void beginFrame() {
@@ -90,14 +95,14 @@ public final class ZeroPointRenderer {
     public void render(RenderLevelStageEvent event) {
         if (failed || event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         Minecraft mc = Minecraft.getInstance();
-        ShaderInstance shader = mode == 4 ? VfxShaderLibrary.zeroExplosion() : VfxShaderLibrary.zeroPoint();
+        ShaderInstance shader = explosion() ? VfxShaderLibrary.zeroExplosion() : VfxShaderLibrary.zeroPoint();
         if (!inLevel(mc.level) || shader == null) return;
         RenderTarget main = mc.getMainRenderTarget();
         if (main.width <= 0 || main.height <= 0 || main.getDepthTextureId() <= 0) return;
 
         Vec3 relative = origin.subtract(event.getCamera().getPosition());
         float reach = Math.max(320, radius * 6);
-        if (mode != 4 && relative.lengthSqr() >= reach * reach) return;
+        if (!explosion() && relative.lengthSqr() >= reach * reach) return;
         ZeroPointTimeline phase = ZeroPointTimeline.sample(
                 mc.level.getGameTime() - startTick, event.getPartialTick(), overload, flash);
         float age = Math.max(0, mc.level.getGameTime() - startTick + event.getPartialTick()) / 20.0F;

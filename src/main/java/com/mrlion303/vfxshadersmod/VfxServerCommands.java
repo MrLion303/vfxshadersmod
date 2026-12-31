@@ -13,8 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
@@ -64,9 +62,7 @@ public final class VfxServerCommands {
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("help").executes(VfxServerCommands::help))
                 .then(Commands.literal("list").executes(VfxServerCommands::list))
-                .then(Commands.literal("enable")
-                        .then(bars("music_horizon_bars"))
-                        .then(bars("music_sync_bars"))
+                .then(ConcertStage.enable(VfxServerCommands::enableStage)
                         .then(Commands.literal("starspeed")
                                 .executes(c -> enableConfigured(c, "starsspeed", "white", Vec3.ZERO)))
                         .then(Commands.literal("blackhole")
@@ -118,20 +114,24 @@ public final class VfxServerCommands {
         return "starspeed".equals(name) ? "starsspeed" : name;
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> bars(String effect) {
-        return Commands.literal(effect)
-                .executes(c -> enableBars(c.getSource(), effect, c.getSource().getPosition().y))
-                .then(Commands.argument("y", DoubleArgumentType.doubleArg(-4096, 4096))
-                        .executes(c -> enableBars(c.getSource(), effect, DoubleArgumentType.getDouble(c, "y"))));
-    }
-
-    private static int enableBars(CommandSourceStack source, String effect, double height) {
+    private static int enableStage(CommandSourceStack source, String effect, Vec3 anchor) {
+        var level = source.getLevel();
+        Vec3 at = source.getPosition();
+        Vec3 base = anchor != null ? anchor : new Vec3(at.x, level.getMinBuildHeight(), at.z);
+        float height = ConcertStage.height(base.y, level.getMaxBuildHeight());
+        if (!Double.isFinite(base.lengthSqr()) || !Float.isFinite(height)
+                || Math.abs(base.x) > 30_000_000 || Math.abs(base.z) > 30_000_000 || Math.abs(base.y) > 4096) {
+            source.sendFailure(Component.literal("Centro de concierto fuera de los límites del mundo."));
+            return 0;
+        }
         if ("music_sync_bars".equals(effect)) {
             conductor = source.getEntity() instanceof ServerPlayer p ? p.getUUID() : null;
         }
-        send(source.getLevel(), VfxCommandPacket.ENABLE, effect, 0, new Vec3(0, height, 0));
+        // El campo de tamaño del paquete representa la altura del escenario en bloques.
+        send(level, VfxCommandPacket.ENABLE, effect, height, base);
         ACTIVE.add(effect);
-        source.sendSuccess(() -> Component.literal(effect + " a Y=" + height + " para todos."), true);
+        source.sendSuccess(() -> Component.literal(effect + " para todos con base en " + base
+                + " y techo en Y=" + (base.y + height)), true);
         return 1;
     }
 
@@ -201,7 +201,8 @@ public final class VfxServerCommands {
         context.getSource().sendSuccess(() -> Component.literal("/vfxmove empujon <jugadores> — impulsa a los jugadores seleccionados"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxmove volar <segundos> <jugadores> — postura flotante temporal, sin vuelo real"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxplayer ondas|aura enable|disable <jugadores>"), false);
-        context.getSource().sendSuccess(() -> Component.literal("/vfx enable music_horizon_bars|music_sync_bars [Y]"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfx enable music_horizon_bars|music_sync_bars|oscilloscope|milkdrop|starfield [Y] o [X Y Z]"), false);
+        context.getSource().sendSuccess(() -> Component.literal("/vfxonce puntocero_explosion_sin_apagon <x> <y> <z>"), false);
         context.getSource().sendSuccess(() -> Component.literal("/vfxtp <objetivos> <x> <y> <z> [yaw pitch]"), false);
         return 1;
     }
@@ -311,8 +312,8 @@ public final class VfxServerCommands {
 
         Set<String> active = ACTIVE;
         boolean enable = !active.contains(effect);
-        if (enable && "music_sync_bars".equals(effect)) {
-            return enableBars(context.getSource(), effect, context.getSource().getPosition().y);
+        if (enable && ConcertStage.EFFECTS.contains(effect)) {
+            return enableStage(context.getSource(), effect, null);
         }
         send(context.getSource().getLevel(), enable ? VfxCommandPacket.ENABLE : VfxCommandPacket.DISABLE,
                 effect, 0.0F, enable ? context.getSource().getPosition() : Vec3.ZERO);
@@ -333,6 +334,12 @@ public final class VfxServerCommands {
             return 0;
         }
         boolean isActive = ACTIVE.contains(effect);
+        VfxCommandPacket stage = SNAPSHOTS.get(effect);
+        if (isActive && stage != null && ConcertStage.EFFECTS.contains(effect)) {
+            context.getSource().sendSuccess(() -> Component.literal(effect + " ACTIVO, base " + stage.position()
+                    + ", techo Y=" + (stage.y() + stage.diameter())), false);
+            return 1;
+        }
         context.getSource().sendSuccess(
                 () -> Component.literal(effect + ": " + (isActive ? "ACTIVO" : "INACTIVO")
                         + " según la última orden ejecutada en el servidor."), false);

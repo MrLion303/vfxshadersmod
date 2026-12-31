@@ -2,7 +2,13 @@
 uniform mat4 ClipToWorld;
 uniform vec4 Shows; // Horizonte, audio, osciloscopio, espiral.
 uniform vec4 Sky;   // Campo, estelas, vórtice, galaxia.
-uniform vec4 Params; // Tiempo, bases de ambos ecualizadores, pase de iluminación.
+uniform vec2 Params; // Tiempo y pase de iluminación.
+// Cámara relativa al centro de la base y altura del escenario, en unidades de radio.
+uniform vec4 StageBars;
+uniform vec4 StageSync;
+uniform vec4 StageScope;
+uniform vec4 StageMilk;
+uniform vec4 StageField;
 uniform vec4 TrailColor; // RGB de las estelas y opacidad del cielo arcoíris.
 uniform vec4 Bass;
 uniform vec4 Mids;
@@ -56,13 +62,13 @@ float level(float index, bool synced) {
 }
 
 // El anillo superior y el horizonte se alimentan de las mismas columnas y la misma paleta.
-vec4 spectrum(vec3 d, float a, float base, bool synced) {
+vec4 spectrum(vec3 d, float a, bool synced) {
     float x=fract(a/TAU+.5)*96.;
     float slot=abs(fract(x)-.5);
     float h=clamp(level(floor(x),synced),.035,1.);
     float rho=max(.001,length(d.xz));
-    float y=d.y/rho-base;
-    float cap=.07+h*1.02;
+    float y=d.y/rho;
+    float cap=.07+h*1.78;
     float axis=1.-smoothstep(.36,.41,slot);
     float body=smoothstep(-.02,.005,y)*(1.-smoothstep(cap-.005,cap,y));
     float tip=glow(y-cap-.024,.008);
@@ -91,7 +97,7 @@ vec3 oscilloscope(vec3 d, float a, float el) {
         float k=float(i);
         float h=.12+k*.17+.091*sin(a*6.+t*1.8+k*1.9)
                 +.041*cos(13.*a-2.6*t+k*1.6)+.019*sin(28.*a+t*4.+k);
-        float dx=el-h;
+        float dx=el-h*1.28;
         vec3 col=i==0?vec3(.9,1.,.97):i==1?MINT:i==2?vec3(.03,.95,.95):vec3(.64,.9,1.);
         c+=col*(glow(dx,.006)+.28*glow(dx,.026));
     }
@@ -156,7 +162,9 @@ vec3 starfield(float a,float zen) {
         float y=fract(row)-.18-.65*hash(id+11.);
         light+=glow(x,.062)*glow(y,.018+.041*seed)*(.44+seed);
     }
-    return vec3(.87,.88,1.)*light*smoothstep(.052,.32,zen)+CYAN*glow(zen-1.54,.12)*.18;
+    // Evitar un halo blanco continuo cuando las capas se suman a un cielo claro.
+    float visible=smoothstep(.052,.32,zen)*(1.-smoothstep(1.40,1.57,zen));
+    return vec3(.79,.85,1.)*(1.-exp(-1.24*light))*visible;
 }
 
 // Nubes retorcidas alrededor de un eje celeste fijo, con una onda que viaja hacia el borde.
@@ -204,10 +212,53 @@ vec3 galaxy(vec3 d) {
     return c;
 }
 
+// Intersección con la pared y el techo de un cilindro fijo, abierto por abajo.
+// La dirección resultante depende del punto del escenario, no de dónde se mire.
+vec4 stagePoint(vec4 stage, vec3 ray) {
+    vec3 eye=stage.xyz;
+    float height=max(stage.w,.001);
+    float nearest=1.e8;
+    float aa=dot(ray.xz,ray.xz);
+    float b=dot(eye.xz,ray.xz);
+    // Esta forma evita restar dos términos grandes en vistas lejanas.
+    float lateral=eye.x*ray.z-eye.z*ray.x;
+    float disc=aa-lateral*lateral;
+    if (aa>1.e-10 && disc>=0.) {
+        vec2 ts=(-b+vec2(-1.,1.)*sqrt(disc))/aa;
+        vec2 ys=eye.y+ts*ray.y;
+        if (ts.y>0. && ys.y>=0. && ys.y<=height) nearest=ts.y;
+        if (ts.x>0. && ys.x>=0. && ys.x<=height) nearest=ts.x;
+    }
+    if (abs(ray.y)>1.e-6) {
+        float top=(height-eye.y)/ray.y;
+        vec2 onRoof=eye.xz+top*ray.xz;
+        if (top>0. && top<nearest && dot(onRoof,onRoof)<=1.00001) nearest=top;
+    }
+    if (nearest>=1.e8) return vec4(0.,1.,0.,0.);
+    vec3 p=eye+nearest*ray;
+    p.y*=2./height;
+    return vec4(normalize(p),smoothstep(0.,.028,p.y));
+}
+
+float azimuth(vec3 p) { return atan(p.z,p.x+1.e-7); }
+
+vec4 stageBars(vec4 stage, vec3 ray, bool synced) {
+    vec4 hit=stagePoint(stage,ray);
+    if (hit.w<=0.) return vec4(0.);
+    return spectrum(hit.xyz,azimuth(hit.xyz),synced)*hit.w;
+}
+
+// Limitar la suma de los máximos sin oscurecer el fondo entre las luces.
+vec4 lightLayer(vec3 energy) {
+    float peak=max(energy.r,max(energy.g,energy.b));
+    float brightness=1.-exp(-1.45*peak);
+    return vec4(energy*(brightness/max(peak,.0001)),.8*brightness);
+}
+
 void main() {
     t=Params.x;
     float bars=max(Shows.x,Shows.y);
-    if (Params.w>.5) {
+    if (Params.y>.5) {
         float amp=max(max(bars,Shows.z),max(Shows.w,Sky.x));
         vec3 tint=bars*vec3(.19,.044,.108)+Shows.z*vec3(.026,.16,.092)
                  +Shows.w*mix(vec3(.14,.028,.14),vec3(.22,.085,.027),.5+.5*sin(t*2.))
@@ -216,9 +267,6 @@ void main() {
         return;
     }
     vec3 d=normalize((ClipToWorld*vec4(texCoord*2.-1.,1.,1.)).xyz);
-    float a=atan(d.z,d.x+1.e-7);
-    float zen=acos(clamp(d.y,-1.,1.));
-    float el=1.5707963-zen;
     vec4 c=vec4(0.);
     if (Sky.w>0.) c=vec4(galaxy(d),1.)*Sky.w;
     if (TrailColor.w>0.) {
@@ -229,15 +277,29 @@ void main() {
         vec4 v=vortex(d)*Sky.z;
         c=v+c*(1.-v.a);
     }
-    float horizon=smoothstep(-.12,.018,el);
-    if (Sky.y>0.) c.rgb+=trails(d)*Sky.y*horizon;
-    if (Sky.x>0.) c.rgb+=starfield(a,zen)*Sky.x*horizon;
-    if (Shows.z>0.) c.rgb+=oscilloscope(d,a,el)*Shows.z*horizon;
-    if (Shows.w>0.) c.rgb+=milkdrop(a,min(zen,1.8))*Shows.w*horizon;
+    if (Sky.y>0.) {
+        float el=asin(clamp(d.y,-1.,1.));
+        c.rgb+=trails(d)*Sky.y*smoothstep(-.12,.018,el);
+    }
+    vec3 energy=vec3(0.);
+    if (Sky.x>0.) {
+        vec4 hit=stagePoint(StageField,d);
+        if (hit.w>0.) energy+=starfield(azimuth(hit.xyz),acos(clamp(hit.y,0.,1.)))*Sky.x*hit.w;
+    }
+    if (Shows.z>0.) {
+        vec4 hit=stagePoint(StageScope,d);
+        if (hit.w>0.) energy+=oscilloscope(hit.xyz,azimuth(hit.xyz),asin(clamp(hit.y,0.,1.)))*Shows.z*hit.w;
+    }
+    if (Shows.w>0.) {
+        vec4 hit=stagePoint(StageMilk,d);
+        if (hit.w>0.) energy+=milkdrop(azimuth(hit.xyz),acos(clamp(hit.y,0.,1.)))*Shows.w*hit.w;
+    }
+    vec4 lights=lightLayer(energy);
+    c=lights+(1.-lights.a)*c;
     if (bars>0.) {
         vec4 b=vec4(0.);
-        if (Shows.x>0.) b=spectrum(d,a,Params.y,false)*Shows.x;
-        if (Shows.y>0.) b=max(b,spectrum(d,a,Params.z,true)*Shows.y);
+        if (Shows.x>0.) b=stageBars(StageBars,d,false)*Shows.x;
+        if (Shows.y>0.) b=max(b,stageBars(StageSync,d,true)*Shows.y);
         c=b+(1.-b.a)*c;
     }
     fragColor=c;

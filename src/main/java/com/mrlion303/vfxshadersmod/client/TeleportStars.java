@@ -24,7 +24,7 @@ import java.util.Set;
 public final class TeleportStars {
     private static final List<Trace> TRACES = new ArrayList<>();
     private record Edge(Vec3 a, Vec3 b) {}
-    private record Trace(TeleportFlashPacket data, Set<Edge> edges, Set<Vec3> points) {}
+    private record Trace(TeleportFlashPacket data, Set<Edge> edges, Set<Vec3> points, long start) {}
 
     private TeleportStars() {}
     public static void clear() { TRACES.clear(); }
@@ -49,7 +49,10 @@ public final class TeleportStars {
             // Algunos renderizadores necesitan un buffer nativo o una entidad ya cargada.
         }
         if (mesh.edges.size() < 4) mesh.outline(p.width(), p.height());
-        TRACES.add(new Trace(p, mesh.edges, mesh.points));
+        // Un paquete atrasado no debe consumir todo el destello antes de dibujarlo.
+        long now = mc.level.getGameTime();
+        long start = Math.max(now - 2, Math.min(now, p.tick()));
+        TRACES.add(new Trace(p, mesh.edges, mesh.points, start));
     }
 
     private static final class Mesh implements VertexConsumer {
@@ -101,7 +104,7 @@ public final class TeleportStars {
         if (TRACES.isEmpty() || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         var level = Minecraft.getInstance().level;
         if (level == null) return;
-        TRACES.removeIf(trace -> level.getGameTime() - trace.data.tick() >= 26);
+        TRACES.removeIf(trace -> level.getGameTime() - trace.start() >= 26);
         if (TRACES.isEmpty()) return;
         var buffers = VfxBufferSource.get();
         var type = VfxRenderTypes.additiveQuadsOnParticlesTarget();
@@ -110,7 +113,7 @@ public final class TeleportStars {
         Vec3 camera = event.getCamera().getPosition();
         for (Trace trace : TRACES) {
             var p = trace.data;
-            float age = Math.max(0, level.getGameTime() - p.tick() + event.getPartialTick());
+            float age = Math.max(0, level.getGameTime() - trace.start() + event.getPartialTick());
             float fade = Mth.clamp(1 - age / 26, 0, 1);
             Vec3 origin = p.from().subtract(camera);
             Vec3 from = origin.add(0, p.height()*.55, 0);
@@ -139,6 +142,20 @@ public final class TeleportStars {
             }
             if (age < 10 && to.lengthSqr() < 256*256) {
                 float k = 1-age*.1F;
+                // El destello a la altura del pecho queda debajo de los ojos en primera persona.
+                var viewer = event.getCamera().getEntity();
+                if (viewer != null && !event.getCamera().isDetached() && viewer.getUUID().equals(p.uuid())
+                        && to.lengthSqr() < 9) {
+                    Vec3 forward = new Vec3(event.getCamera().getLookVector()).scale(.52);
+                    for (int i = 0; i < 44; i++) {
+                        double angle = i * 2.39996 + age * .09;
+                        double radius = (.055 + .28 * i / 44.) * (1. + age * .12);
+                        Vec3 star = forward.add(brush.right.scale(radius * Math.cos(angle)))
+                                .add(brush.up.scale(radius * Math.sin(angle)));
+                        brush.star(star, (.002 + .002 * (i % 3)) * k,
+                                i % 3 == 0 ? 0xB39AFF : 0x80EFFF, k * .86F);
+                    }
+                }
                 brush.star(to, size*.49*k, 0xC4FAFF, k);
                 brush.beam(to.add(brush.right.scale(-size*1.6)),to.add(brush.right.scale(size*1.6)),
                         size*.035*k,0xF8FCFF,k);

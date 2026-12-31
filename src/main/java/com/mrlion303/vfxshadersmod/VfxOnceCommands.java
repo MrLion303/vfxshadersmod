@@ -56,6 +56,10 @@ public final class VfxOnceCommands {
                         .then(Commands.argument("posicion", Vec3Argument.vec3())
                                 .executes(c -> ZeroPointEvent.burst(c.getSource(),
                                         Vec3Argument.getVec3(c, "posicion"), 100, "explosion"))))
+                .then(Commands.literal("puntocero_explosion_sin_apagon")
+                        .then(Commands.argument("posicion", Vec3Argument.vec3())
+                                .executes(c -> ZeroPointEvent.burst(c.getSource(),
+                                        Vec3Argument.getVec3(c, "posicion"), 100, "explosion_sin_apagon"))))
                 .then(Commands.literal("scan")
                         .then(Commands.argument("position", Vec3Argument.vec3())
                                 .then(Commands.argument("color", StringArgumentType.word())
