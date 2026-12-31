@@ -19,7 +19,8 @@ public record VfxCommandPacket(
         double x,
         double y,
         double z,
-        String option
+        String option,
+        long startTick
 ) {
     public static final ResourceLocation GLOBAL = ResourceLocation.fromNamespaceAndPath("vfxshadersmod", "global");
     public static final String ZERO_BURST = "zero_burst";
@@ -68,6 +69,15 @@ public record VfxCommandPacket(
         this(operation, effect, dimension, diameter, x, y, z, "");
     }
 
+    public VfxCommandPacket(String operation, String effect, ResourceLocation dimension,
+                            float diameter, double x, double y, double z, String option) {
+        this(operation, effect, dimension, diameter, x, y, z, option, -1L);
+    }
+
+    public VfxCommandPacket at(long tick) {
+        return new VfxCommandPacket(operation, effect, dimension, diameter, x, y, z, option, tick);
+    }
+
     public Vec3 position() {
         return new Vec3(x, y, z);
     }
@@ -81,6 +91,7 @@ public record VfxCommandPacket(
         buffer.writeDouble(y);
         buffer.writeDouble(z);
         buffer.writeUtf(option == null ? "" : option, 64);
+        buffer.writeLong(startTick);
     }
 
     public static VfxCommandPacket decode(FriendlyByteBuf buffer) {
@@ -92,14 +103,16 @@ public record VfxCommandPacket(
                 buffer.readDouble(),
                 buffer.readDouble(),
                 buffer.readDouble(),
-                buffer.readUtf(64)
+                buffer.readUtf(64),
+                buffer.readLong()
         );
     }
 
     public static void handle(VfxCommandPacket packet, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() ->
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientVfxNetworkHandler.handle(packet)));
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientVfxNetworkHandler.schedule(packet.startTick(),
+                        () -> ClientVfxNetworkHandler.handle(packet))));
         context.setPacketHandled(true);
     }
 }

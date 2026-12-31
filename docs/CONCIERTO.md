@@ -2,9 +2,9 @@
 
 ## Instalación
 
-Usa Minecraft Java 1.20.1, Forge 47.4.18, Java 17, Photon 1.1.17 y sus dependencias (el proyecto compila con LowDragLib 1.0.42). Sustituye el JAR anterior del mod en el servidor y en cada cliente. El protocolo de red es 6. Todos los clientes y el servidor necesitan la misma versión para compartir la geometría y las dos variantes de la explosión. No instales las dos compilaciones a la vez.
+Usa Minecraft Java 1.20.1, Forge 47.4.18, Java 17, Photon 1.1.17 y sus dependencias (el proyecto compila con LowDragLib 1.0.42). Esta versión usa el protocolo 7. Sustituye el JAR anterior en el servidor y en cada cliente antes de iniciar el juego.
 
-Los comandos de servidor requieren nivel de operador 2. Los visuales de concierto, el Punto Cero y las trazas de teletransporte se envían a todos los clientes conectados, incluso en otras dimensiones. Los efectos de posición respetan la distancia a la cámara y la oclusión. No mueven al espectador para colocarlo delante de la escena. Los eventos preexistentes de anomalía y humo conservan su alcance por dimensión. Para actuaciones usa `/vfx`, ya que `/vfxlocal` sigue reservado a pruebas locales.
+Los comandos de servidor requieren nivel de operador 2. Los visuales de concierto, los eventos, los efectos de un solo uso y las trazas de teletransporte se envían a todos los clientes conectados, incluso en otras dimensiones. La distancia y la oclusión condicionan la visibilidad de los efectos que tienen coordenadas en el mundo. Las auras y animaciones se ven donde se renderiza el jugador seleccionado.
 
 **Aviso de brillo.** Hay cambios rápidos de color y destellos a pantalla completa en las explosiones. En la sobrecarga puedes desactivar el blanco con `false`. La explosión normal incluye destellos y un oscurecimiento temporal. La versión sin apagón mantiene los destellos.
 
@@ -18,11 +18,11 @@ Sitúate en una zona abierta, cerca de Y 70. Lanza cada orden una sola vez. Las 
 /vfx disable music_horizon_bars
 /vfx enable music_sync_bars 64
 /vfx disable music_sync_bars
-/vfx enable oscilloscope
+/vfx enable oscilloscope 64
 /vfx disable oscilloscope
-/vfx enable milkdrop
+/vfx enable milkdrop 64
 /vfx disable milkdrop
-/vfx enable starfield
+/vfx enable starfield 64
 /vfx disable starfield
 /vfx disable galactic_sky
 ```
@@ -39,28 +39,45 @@ Sitúate en una zona abierta, cerca de Y 70. Lanza cada orden una sola vez. Las 
 | `galactic_sky` | Cielo de estrellas y polvo galáctico. |
 | `rainbow_sky` | Cielo de color cambiante. |
 
-### Posición fija del concierto
+### Horizontes con altura fija
 
-Las dos barras, `oscilloscope`, `milkdrop` y `starfield` usan la misma sintaxis. Cada una conserva su propio centro, base y techo en el mundo. El servidor los transmite también a los jugadores que entran después.
+`music_horizon_bars`, `music_sync_bars`, `oscilloscope`, `milkdrop` y `starfield` rodean a cada espectador allá donde esté. Cada capa tiene una sola coordenada opcional, la Y absoluta de su base. Al volar por encima de esa altura verás la base más abajo. Al descender la verás más arriba. Desplazarte en horizontal no te saca del efecto.
 
-| Orden | Dónde se coloca |
+| Orden en el chat | Resultado |
 |---|---|
-| `/vfx enable milkdrop` | Centro X y Z del ejecutor y base en el límite inferior de su dimensión (Y −64 en el mundo normal). |
-| `/vfx enable milkdrop -59` | Mismo criterio para X y Z, con la base fija en Y −59. |
-| `/vfx enable milkdrop 8 -59 8` | Centro y altura exactos, aunque ejecutes la orden desde otro lugar. |
-| `/vfx status milkdrop` | Muestra el centro de la base y la Y del techo. |
-| `/vfx disable milkdrop` | Retira solo esta capa con un fundido. |
+| `/vfx enable music_horizon_bars -59` | Activa las barras con la base en Y −59 para todos. |
+| `/vfx enable music_horizon_bars 70` | Cambia la base a Y 70 aunque las barras ya estén activas. |
+| `/vfx enable milkdrop` | Usa la altura mínima de la dimensión de origen (Y −64 en el mundo normal). |
+| `/vfx status music_horizon_bars` | Muestra la altura guardada. |
+| `/vfx disable music_horizon_bars` | Retira las barras con un fundido. |
 
-Para superponer varias capas en el mismo lugar, usa las mismas tres coordenadas en cada orden. Las tres coordenadas aceptan `~` y `^`. Si usas solo la altura, escribe un número absoluto. Repite `enable` para recolocar una capa. Con `toggle` se apaga o se vuelve a activar con la posición predeterminada.
+Escribe un número absoluto de −4096 a 4096. Puedes dar una Y distinta a cada capa. Si usabas tres coordenadas en un bloque para uno de estos cinco fondos, conserva solo el número del medio. Los efectos localizados como `/vfxonce` mantienen sus tres coordenadas.
 
-El escenario es un cilindro visual de radio 192 bloques. La base marca dónde empieza el dibujo y el techo queda a la altura máxima de construcción, con una separación mínima de 192 bloques si la base es muy alta. En el mundo normal, con base −59, el techo queda en Y 320. El anillo y las figuras superiores ocupan el techo. Al subir, bajar o apartarte del centro cambia la perspectiva. Las luces permanecen en su sitio. No se crean bloques. Fuera del escenario hay que mirar hacia él para ver las figuras. Las estelas `starspeed` y el vórtice `cloud_vortex` conservan sus direcciones celestes.
+### Bloques de comandos
+
+En un servidor dedicado activa `enable-command-block=true`. Escribe cada orden en su propio bloque. Por ejemplo, usa uno de impulso para iniciar las barras y otro para retirarlas más tarde.
 
 ```text
-/vfx enable music_sync_bars 8 -59 8
-/vfx enable oscilloscope 8 -59 8
-/vfx enable milkdrop 8 -59 8
-/vfx enable starfield 8 -59 8
+vfx enable music_sync_bars -59
+vfx disable music_sync_bars
 ```
+
+Las órdenes globales se ejecutan una sola vez. `execute as @a run` las duplicaría por cada jugador. Las órdenes visuales y los recorridos de cámara incluyen un tick de inicio compartido, con dos ticks de margen para la red. La latencia y la frecuencia de imagen pueden producir pequeñas diferencias. Los bloques en cadena mantienen el orden de envío.
+
+| Uso | Orden en el bloque |
+|---|---|
+| Añadir otra capa a la misma altura | `vfx enable oscilloscope -59` |
+| Lanzar un pulso global desde una posición | `vfxonce puntocero_pulso 8 -59 8 2` |
+| Activar un aura para todos | `vfxplayer aura enable @a` |
+| Activar el salto lunar para todos | `vfxmove moonjump enable @a` |
+| Crear una trayectoria | `vfxcamara fija-simulado create recorrido` |
+| Grabar la perspectiva de un jugador durante ocho segundos | `vfxcamara fija-simulado grabar recorrido 8 @p` |
+| Reproducirla para todos una vez terminada la grabación | `vfxcamara fija-simulado play recorrido` |
+| Devolver la cámara a todos | `vfxcamara fijadesactivar 1` |
+
+Usa `@a` para seleccionar a todos en las órdenes con objetivos, como `vfxtp @a <x> <y> <z> [yaw pitch]`. Esta última mueve a todos al mismo destino. Para grabar una cámara debes elegir una sola trayectoria. Si omites el jugador desde un bloque, se usa el más cercano en esa dimensión. `vfxlocal` desde el bloque o la consola es un alias global de `vfx`. En el chat del jugador, `/vfxlocal` conserva el modo de pruebas individual.
+
+### Sonido y jugadores que entran después
 
 El cliente de quien activa las barras sincronizadas analiza los sonidos de Minecraft. Si se usa la consola o un bloque de comandos, el servidor elige al primer jugador disponible y elige otro si sale. Los efectos breves generan impulsos por tono y volumen. El cliente analiza doce bandas del recurso OGG de la música o del disco en reproducción. Las fuentes dinámicas sin archivo pueden producir solo el impulso inicial. Cada envío al servidor contiene doce intensidades, hasta diez veces por segundo. No se transmite audio ni se usa el micrófono.
 
@@ -124,7 +141,7 @@ Las coordenadas relativas se calculan desde el origen del comando. El último ej
 
 ## Comprobación en una partida
 
-1. Con dos clientes, activa las barras desde uno, reproduce un disco y comprueba los cambios de altura en ambos. Vuelve a entrar con el segundo cliente y repite al cambiar de dimensión.
+1. Con dos clientes separados más de 400 bloques, activa las barras desde un solo bloque en Y −59. Vuela y desciende para verificar que la base sigue en Y −59. Reproduce un disco y comprueba el ritmo en ambos. Vuelve a entrar con el segundo cliente y repite al cambiar de dimensión.
 2. Con un cielo personalizado activo, añade las estelas y mira hacia norte, sur y cenit. Activa el cielo galáctico y retíralo. Comprueba que vuelve el cielo personalizado.
 3. Ejecuta un pulso sin núcleo. Comprueba que no crea una esfera central permanente y que el mosaico sigue las superficies visibles.
 4. Ejecuta `/vfxonce confeti_celeste ~ ~1 ~`, espera al menos diez segundos y repite tres veces. Comprueba las partículas sólidas y el brillo. Repite con llamas y con las estrellas.

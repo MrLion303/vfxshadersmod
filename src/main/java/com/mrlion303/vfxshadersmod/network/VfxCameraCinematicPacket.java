@@ -1,6 +1,7 @@
 package com.mrlion303.vfxshadersmod.network;
 
 import com.mrlion303.vfxshadersmod.client.ClientVfxCameraController;
+import com.mrlion303.vfxshadersmod.client.ClientVfxNetworkHandler;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /** Envía a cada cliente la trayectoria completa de una cámara simulada. */
-public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames, int fadeInTicks) {
+public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames, int fadeInTicks, long startTick) {
     public static final int MAX_FRAMES = 6001;
     public static final int MAX_FADE_IN_TICKS = 600;
 
@@ -32,6 +33,7 @@ public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames,
     public void encode(FriendlyByteBuf buffer) {
         buffer.writeUtf(name, 32);
         buffer.writeVarInt(fadeInTicks);
+        buffer.writeLong(startTick);
         buffer.writeVarInt(frames.size());
         for (VfxCameraFrame frame : frames) {
             buffer.writeDouble(frame.x());
@@ -45,6 +47,7 @@ public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames,
     public static VfxCameraCinematicPacket decode(FriendlyByteBuf buffer) {
         String name = buffer.readUtf(32);
         int fadeInTicks = buffer.readVarInt();
+        long startTick = buffer.readLong();
         if (fadeInTicks < 0 || fadeInTicks > MAX_FADE_IN_TICKS) {
             throw new DecoderException("Duración de entrada de cámara fuera de rango: " + fadeInTicks);
         }
@@ -63,7 +66,7 @@ public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames,
                     buffer.readFloat()
             ));
         }
-        return new VfxCameraCinematicPacket(name, frames, fadeInTicks);
+        return new VfxCameraCinematicPacket(name, frames, fadeInTicks, startTick);
     }
 
     public static void handle(
@@ -73,7 +76,9 @@ public record VfxCameraCinematicPacket(String name, List<VfxCameraFrame> frames,
         NetworkEvent.Context context = contextSupplier.get();
         context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(
                 Dist.CLIENT,
-                () -> () -> ClientVfxCameraController.playCinematic(packet.frames(), packet.fadeInTicks())
+                () -> () -> ClientVfxNetworkHandler.schedule(packet.startTick(),
+                        () -> ClientVfxCameraController.playCinematic(
+                                packet.frames(), packet.fadeInTicks(), packet.startTick()))
         ));
         context.setPacketHandled(true);
     }

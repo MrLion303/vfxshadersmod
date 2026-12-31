@@ -77,16 +77,14 @@ public final class ClientVfxCommands {
                                 .executes(ClientVfxCommands::status))));
     }
 
-    private static int enableStage(CommandSourceStack source, String effect, Vec3 anchor) {
+    private static int enableStage(CommandSourceStack source, String effect, Double requestedY) {
         var level = Minecraft.getInstance().level;
         if (level == null) return 0;
-        Vec3 at = source.getPosition();
-        Vec3 base = anchor != null ? anchor : new Vec3(at.x, level.getMinBuildHeight(), at.z);
-        if (!Double.isFinite(base.lengthSqr()) || Math.abs(base.y) > 4096) return 0;
+        double y = requestedY == null ? level.getMinBuildHeight() : requestedY;
+        if (!Double.isFinite(y)) return 0;
         var id = EffectId.of(VfxShadersMod.MOD_ID, effect);
-        var result = ClientVfxManager.enable(id, base, ConcertStage.height(base.y, level.getMaxBuildHeight()));
-        if (result != ClientVfxManager.Result.SUCCESS) return 0;
-        source.sendSuccess(() -> Component.literal(effect + " local con base en " + base), false);
+        if (ClientVfxManager.enable(id, new Vec3(0, y, 0)) != ClientVfxManager.Result.SUCCESS) return 0;
+        source.sendSuccess(() -> Component.literal(effect + " local, base Y=" + y), false);
         return 1;
     }
 

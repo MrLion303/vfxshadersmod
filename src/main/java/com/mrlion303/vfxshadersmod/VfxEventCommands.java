@@ -6,13 +6,12 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Comandos de los efectos de evento de cada dimensión. */
+/** La capa visual de los eventos se envía a todos los clientes. */
 @Mod.EventBusSubscriber(modid = VfxShadersMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VfxEventCommands {
     private VfxEventCommands() {}
@@ -40,14 +39,13 @@ public final class VfxEventCommands {
     }
 
     private static int start(CommandSourceStack source, Vec3 position, boolean anomaly) {
-        ServerLevel level = source.getLevel();
         String operation = anomaly
                 ? VfxCommandPacket.EVENT_ANOMALY_START
                 : VfxCommandPacket.EVENT_SMOKE_WAVE;
         String name = anomaly ? "Anomalía" : "Tsunami de Humo";
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
+        VfxNetwork.broadcastCue(source.getLevel(), new VfxCommandPacket(
                 operation, anomaly ? "anomalia" : "humo",
-                level.dimension().location(), 0.0F, position));
+                VfxCommandPacket.GLOBAL, 0.0F, position));
         source.sendSuccess(() -> Component.literal(String.format(
                 java.util.Locale.ROOT, "%s iniciado en (%.1f, %.1f, %.1f).",
                 name, position.x, position.y, position.z)), true);
@@ -55,12 +53,11 @@ public final class VfxEventCommands {
     }
 
     private static int stopAnomalies(CommandSourceStack source) {
-        ServerLevel level = source.getLevel();
-        VfxNetwork.sendToDimension(level, new VfxCommandPacket(
+        VfxNetwork.broadcastCue(source.getLevel(), new VfxCommandPacket(
                 VfxCommandPacket.EVENT_ANOMALY_STOP, "anomalia",
-                level.dimension().location(), 0.0F, Vec3.ZERO));
+                VfxCommandPacket.GLOBAL, 0.0F, Vec3.ZERO));
         source.sendSuccess(() -> Component.literal(
-                "Se está desvaneciendo la totalidad de las anomalías de esta dimensión."), true);
+                "Se está desvaneciendo todas las anomalías del servidor."), true);
         return 1;
     }
 }

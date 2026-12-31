@@ -3,12 +3,12 @@ uniform mat4 ClipToWorld;
 uniform vec4 Shows; // Horizonte, audio, osciloscopio, espiral.
 uniform vec4 Sky;   // Campo, estelas, vórtice, galaxia.
 uniform vec2 Params; // Tiempo y pase de iluminación.
-// Cámara relativa al centro de la base y altura del escenario, en unidades de radio.
-uniform vec4 StageBars;
-uniform vec4 StageSync;
-uniform vec4 StageScope;
-uniform vec4 StageMilk;
-uniform vec4 StageField;
+// Desnivel entre la cámara y cada base, dividido por la distancia aparente al horizonte.
+uniform float BaseBars;
+uniform float BaseSync;
+uniform float BaseScope;
+uniform float BaseMilk;
+uniform float BaseField;
 uniform vec4 TrailColor; // RGB de las estelas y opacidad del cielo arcoíris.
 uniform vec4 Bass;
 uniform vec4 Mids;
@@ -68,7 +68,7 @@ vec4 spectrum(vec3 d, float a, bool synced) {
     float h=clamp(level(floor(x),synced),.035,1.);
     float rho=max(.001,length(d.xz));
     float y=d.y/rho;
-    float cap=.07+h*1.78;
+    float cap=.07+h*1.02;
     float axis=1.-smoothstep(.36,.41,slot);
     float body=smoothstep(-.02,.005,y)*(1.-smoothstep(cap-.005,cap,y));
     float tip=glow(y-cap-.024,.008);
@@ -97,7 +97,7 @@ vec3 oscilloscope(vec3 d, float a, float el) {
         float k=float(i);
         float h=.12+k*.17+.091*sin(a*6.+t*1.8+k*1.9)
                 +.041*cos(13.*a-2.6*t+k*1.6)+.019*sin(28.*a+t*4.+k);
-        float dx=el-h*1.28;
+        float dx=el-h;
         vec3 col=i==0?vec3(.9,1.,.97):i==1?MINT:i==2?vec3(.03,.95,.95):vec3(.64,.9,1.);
         c+=col*(glow(dx,.006)+.28*glow(dx,.026));
     }
@@ -212,38 +212,18 @@ vec3 galaxy(vec3 d) {
     return c;
 }
 
-// Intersección con la pared y el techo de un cilindro fijo, abierto por abajo.
-// La dirección resultante depende del punto del escenario, no de dónde se mire.
-vec4 stagePoint(vec4 stage, vec3 ray) {
-    vec3 eye=stage.xyz;
-    float height=max(stage.w,.001);
-    float nearest=1.e8;
-    float aa=dot(ray.xz,ray.xz);
-    float b=dot(eye.xz,ray.xz);
-    // Esta forma evita restar dos términos grandes en vistas lejanas.
-    float lateral=eye.x*ray.z-eye.z*ray.x;
-    float disc=aa-lateral*lateral;
-    if (aa>1.e-10 && disc>=0.) {
-        vec2 ts=(-b+vec2(-1.,1.)*sqrt(disc))/aa;
-        vec2 ys=eye.y+ts*ray.y;
-        if (ts.y>0. && ys.y>=0. && ys.y<=height) nearest=ts.y;
-        if (ts.x>0. && ys.x>=0. && ys.x<=height) nearest=ts.x;
-    }
-    if (abs(ray.y)>1.e-6) {
-        float top=(height-eye.y)/ray.y;
-        vec2 onRoof=eye.xz+top*ray.xz;
-        if (top>0. && top<nearest && dot(onRoof,onRoof)<=1.00001) nearest=top;
-    }
-    if (nearest>=1.e8) return vec4(0.,1.,0.,0.);
-    vec3 p=eye+nearest*ray;
-    p.y*=2./height;
-    return vec4(normalize(p),smoothstep(0.,.028,p.y));
+// El horizonte rodea a cada observador. Un rayo de elevación e cruza la base
+// cuando tan(e) = (Ybase - Yojo) / distancia. Nunca se recorta por X o Z.
+vec4 horizonPoint(float offsetY, vec3 ray) {
+    float horizontal=length(ray.xz);
+    vec3 p=vec3(ray.x,ray.y+horizontal*offsetY,ray.z);
+    return vec4(normalize(p),smoothstep(0.,.015,p.y/max(horizontal,1.e-6)));
 }
 
 float azimuth(vec3 p) { return atan(p.z,p.x+1.e-7); }
 
-vec4 stageBars(vec4 stage, vec3 ray, bool synced) {
-    vec4 hit=stagePoint(stage,ray);
+vec4 horizonBars(float base, vec3 ray, bool synced) {
+    vec4 hit=horizonPoint(base,ray);
     if (hit.w<=0.) return vec4(0.);
     return spectrum(hit.xyz,azimuth(hit.xyz),synced)*hit.w;
 }
@@ -283,23 +263,23 @@ void main() {
     }
     vec3 energy=vec3(0.);
     if (Sky.x>0.) {
-        vec4 hit=stagePoint(StageField,d);
+        vec4 hit=horizonPoint(BaseField,d);
         if (hit.w>0.) energy+=starfield(azimuth(hit.xyz),acos(clamp(hit.y,0.,1.)))*Sky.x*hit.w;
     }
     if (Shows.z>0.) {
-        vec4 hit=stagePoint(StageScope,d);
+        vec4 hit=horizonPoint(BaseScope,d);
         if (hit.w>0.) energy+=oscilloscope(hit.xyz,azimuth(hit.xyz),asin(clamp(hit.y,0.,1.)))*Shows.z*hit.w;
     }
     if (Shows.w>0.) {
-        vec4 hit=stagePoint(StageMilk,d);
+        vec4 hit=horizonPoint(BaseMilk,d);
         if (hit.w>0.) energy+=milkdrop(azimuth(hit.xyz),acos(clamp(hit.y,0.,1.)))*Shows.w*hit.w;
     }
     vec4 lights=lightLayer(energy);
     c=lights+(1.-lights.a)*c;
     if (bars>0.) {
         vec4 b=vec4(0.);
-        if (Shows.x>0.) b=stageBars(StageBars,d,false)*Shows.x;
-        if (Shows.y>0.) b=max(b,stageBars(StageSync,d,true)*Shows.y);
+        if (Shows.x>0.) b=horizonBars(BaseBars,d,false)*Shows.x;
+        if (Shows.y>0.) b=max(b,horizonBars(BaseSync,d,true)*Shows.y);
         c=b+(1.-b.a)*c;
     }
     fragColor=c;

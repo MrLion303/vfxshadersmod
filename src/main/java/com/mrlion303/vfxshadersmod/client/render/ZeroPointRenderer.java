@@ -56,16 +56,13 @@ public final class ZeroPointRenderer {
     public static ZeroPointRenderer fromPacket(VfxCommandPacket packet) {
         if (!Float.isFinite(packet.diameter()) || packet.diameter() < 16 || packet.diameter() > 256) return null;
         if (!Double.isFinite(packet.x()) || !Double.isFinite(packet.y()) || !Double.isFinite(packet.z())) return null;
-        try {
-            return switch (packet.effect()) {
-                case "normal", "normal_suave", "sobrecarga", "sobrecarga_suave",
-                     "pulso1", "pulso2", "pulso3", "explosion", "explosion_sin_apagon" ->
-                        new ZeroPointRenderer(packet, Long.parseLong(packet.option()));
-                default -> null;
-            };
-        } catch (NumberFormatException ignored) {
-            return null;
-        }
+        if (packet.startTick() < 0) return null;
+        return switch (packet.effect()) {
+            case "normal", "normal_suave", "sobrecarga", "sobrecarga_suave",
+                 "pulso1", "pulso2", "pulso3", "explosion", "explosion_sin_apagon" ->
+                    new ZeroPointRenderer(packet, packet.startTick());
+            default -> null;
+        };
     }
 
     public boolean inLevel(Level level) {

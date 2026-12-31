@@ -72,8 +72,20 @@ public final class VfxCameraCommands {
                                         .then(Commands.argument("segundos",
                                                         FloatArgumentType.floatArg(
                                                                 0.05F, VfxCameraCinematics.MAX_SECONDS))
-                                                .executes(VfxCameraCinematics::record))))
+                                                .executes(VfxCameraCinematics::record)
+                                                .then(Commands.argument("jugador", EntityArgument.player())
+                                                        .executes(ctx -> VfxCameraCinematics.record(ctx,
+                                                                EntityArgument.getPlayer(ctx, "jugador")))))))
                         .then(Commands.literal("play")
+                                .then(Commands.argument("cinematica", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
+                                        .executes(ctx -> VfxCameraCinematics.play(ctx, allPlayers(ctx), 0.0F))
+                                        .then(Commands.argument("fade_in",
+                                                        FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
+                                                .executes(ctx -> VfxCameraCinematics.play(
+                                                        ctx, allPlayers(ctx),
+                                                        FloatArgumentType.getFloat(ctx, "fade_in")))))
                                 .then(Commands.argument("objetivos", EntityArgument.entities())
                                         .then(Commands.argument("cinematica", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
@@ -85,16 +97,7 @@ public final class VfxCameraCommands {
                                                         .executes(ctx -> VfxCameraCinematics.play(
                                                                 ctx,
                                                                 EntityArgument.getEntities(ctx, "objetivos"),
-                                                                FloatArgumentType.getFloat(ctx, "fade_in"))))))
-                                .then(Commands.argument("cinematica", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                VfxCameraCinematics.names(ctx.getSource().getServer()), builder))
-                                        .executes(ctx -> VfxCameraCinematics.play(ctx, allPlayers(ctx), 0.0F))
-                                        .then(Commands.argument("fade_in",
-                                                        FloatArgumentType.floatArg(0.0F, MAX_SECONDS))
-                                                .executes(ctx -> VfxCameraCinematics.play(
-                                                        ctx, allPlayers(ctx),
-                                                        FloatArgumentType.getFloat(ctx, "fade_in"))))))));
+                                                                FloatArgumentType.getFloat(ctx, "fade_in")))))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> fixedCameraCommand() {
@@ -118,9 +121,16 @@ public final class VfxCameraCommands {
                         .then(numericSeconds)
                         .then(instantRotation));
 
+        var direction = Commands.argument("tiempo", StringArgumentType.word())
+                .then(Commands.argument("direccion", StringArgumentType.string())
+                        .executes(ctx -> fixDirection(ctx, allPlayers(ctx)))
+                        .then(Commands.argument("objetivos", EntityArgument.players())
+                                .executes(ctx -> fixDirection(ctx, EntityArgument.getPlayers(ctx, "objetivos")))));
+
         return Commands.literal("fija")
                 .then(Commands.argument("posicion", Vec3Argument.vec3())
-                        .then(numericRotation));
+                        .then(numericRotation)
+                        .then(direction));
     }
 
     private static Collection<? extends Entity> allPlayers(CommandContext<CommandSourceStack> context) {
@@ -274,6 +284,15 @@ public final class VfxCameraCommands {
         return count;
     }
 
+    private static int fixDirection(CommandContext<CommandSourceStack> ctx, Collection<? extends Entity> targets) {
+        String input = StringArgumentType.getString(ctx, "direccion");
+        if (input.length() > 64 || VfxCameraDirection.parse(input).isEmpty()) {
+            ctx.getSource().sendFailure(Component.literal("Dirección inválida. Ejemplos: norte, sur, arriba."));
+            return 0;
+        }
+        return fixWithCameraOption(ctx, targets, "fixed", input, "hacia " + input);
+    }
+
     private static int fixAngles(
             CommandContext<CommandSourceStack> ctx,
             Collection<? extends Entity> targets,
@@ -383,7 +402,7 @@ public final class VfxCameraCommands {
                         seconds,
                         position,
                         option
-                )
+                ).at(VfxNetwork.cueTick(player.serverLevel()))
         );
     }
 

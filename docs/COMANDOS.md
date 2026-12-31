@@ -9,7 +9,7 @@ Los comandos `/vfx` se pueden usar en el chat y desde bloques de comandos. Las �
 | `/vfx list` | Enumera los VFX incluidos |
 | `/vfx enable <efecto>` | Activa un efecto |
 | `/vfx enable <concierto> [Y]` | Fija la altura de la base. Sin Y usa el límite inferior de la dimensión. |
-| `/vfx enable <concierto> <x> <y> <z>` | Fija el centro de la base. Por ejemplo, `/vfx enable music_sync_bars 8 -59 8`. |
+| `/vfx enable music_sync_bars -59` | Rodea el horizonte de todos los jugadores con la base en Y −59, independientemente de X y Z. |
 | `/vfxonce puntocero_explosion <x> <y> <z>` | Explosión con cierre a negro. |
 | `/vfxonce puntocero_explosion_sin_apagon <x> <y> <z>` | Explosión con destellos y regreso directo al mundo. |
 | `/vfx disable <efecto>` | Desactiva un efecto |
@@ -31,7 +31,7 @@ El tamaño del agujero negro del mundo es el diámetro de su horizonte en bloque
 
 ## Conciertos y teletransporte
 
-Consulta la [guía de concierto](CONCIERTO.md) para usar los ecualizadores a una altura Y, las capas de cielo, las pulsaciones independientes y `/vfxtp`.
+Desde un bloque de comandos usa una sola orden global, por ejemplo `vfx enable music_horizon_bars -59`. Usa `@a` cuando la orden solicite los objetivos. Consulta la [guía de concierto](CONCIERTO.md) para usar los ecualizadores a una altura Y, las capas de cielo, las pulsaciones independientes y `/vfxtp`.
 
 ## Sobrecarga del Punto Cero
 
@@ -91,7 +91,7 @@ Los VFX se renderizan en cada cliente; el servidor sincroniza las órdenes, no b
 ## Efectos incluidos
 
 - `demo_orbit`: anillos de demostración alrededor del jugador local.
-- Los efectos de concierto `music_horizon_bars`, `music_sync_bars`, `milkdrop`, `oscilloscope` y `starfield` admiten una Y o un centro fijo. Consulta la [guía de concierto](CONCIERTO.md).
+- Los efectos de concierto `music_horizon_bars`, `music_sync_bars`, `milkdrop`, `oscilloscope` y `starfield` admiten una altura Y opcional. Consulta la [guía de concierto](CONCIERTO.md).
 - `rainbow_aurora`: cortinas de luz arcoíris del renderizador clásico.
 - `rainbow_aurora_photon`: variante separada de partículas y estelas Photon.
 - `rainbow_sky`: cúpula de cielo de color uniforme, alternando tonos del arcoíris; no recolorea las nubes.
@@ -143,10 +143,10 @@ Los efectos aparecen en los clientes de la misma dimensión que los jugadores se
 
 ## Efectos de evento globales
 
-Estos comandos funcionan en el servidor y se pueden ejecutar desde bloques de comandos. Cada orden se envía a los clientes conectados en la misma dimensión.
+Estos comandos funcionan en el servidor y se pueden ejecutar desde bloques de comandos. Cada orden se envía a todos los clientes conectados.
 
 - `/vfxevento anomalia <x> <y> <z>`: crea una columna de energía de 8 bloques renderizada con Photon. Sus capas cian y azules se deforman con turbulencia y rotación orbital, con acentos rosas y morados.
-- `/vfxevento-disable anomalia`: detiene las nuevas emisiones de todas las anomalías de esa dimensión y deja desvanecer las partículas Photon existentes.
+- `/vfxevento-disable anomalia`: detiene las nuevas emisiones de todas las anomalías activas y deja desvanecer las partículas Photon existentes.
 - `/vfxevento humo <x> <y> <z>`: inicia con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura Y indicada. Es de una sola ejecución.
 
 Ejemplos:
@@ -218,7 +218,7 @@ Los comandos requieren permiso de operador de nivel 2. Si se omite el selector, 
 ## Cinemáticas de cámara simulada
 
 - `/vfxcamara fija-simulado create <nombre>`: crea una cinemática vacía con ese nombre.
-- `/vfxcamara fija-simulado grabar <cinematica> <segundos>`: inicia la grabación desde el jugador que ejecuta el comando. Registra la posición de sus ojos, el yaw y el pitch a 20 muestras por segundo. Duración permitida: `0.05–300` segundos.
+- `/vfxcamara fija-simulado grabar <cinematica> <segundos> [jugador]`: graba al jugador indicado. Si lo omites, graba al ejecutor o, desde un bloque, al jugador más próximo en esa dimensión. Registra la posición de sus ojos, el yaw y el pitch a 20 muestras por segundo. Duración permitida: `0.05–300` segundos.
 - `/vfxcamara fija-simulado play <cinematica> [fade_in]`: reproduce el recorrido para todos los jugadores conectados.
 - `/vfxcamara fija-simulado play <objetivos> <cinematica> [fade_in]`: reproduce el recorrido solo para los jugadores seleccionados.
 

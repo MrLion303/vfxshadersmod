@@ -62,8 +62,8 @@ public final class ZeroPointEvent {
     }
 
     static int burst(CommandSourceStack source, Vec3 center, float diameter, String mode) {
-        VfxNetwork.broadcast(new VfxCommandPacket(VfxCommandPacket.ZERO_BURST, mode, VfxCommandPacket.GLOBAL,
-                diameter, center, Long.toString(source.getLevel().getGameTime())));
+        VfxNetwork.broadcastCue(source.getLevel(), new VfxCommandPacket(
+                VfxCommandPacket.ZERO_BURST, mode, VfxCommandPacket.GLOBAL, diameter, center));
         source.sendSuccess(() -> Component.literal("Efecto global de Punto Cero activado (" + mode + ")."), true);
         return 1;
     }
@@ -83,7 +83,7 @@ public final class ZeroPointEvent {
         String phase = overload ? "sobrecarga" : "normal";
         VfxCommandPacket packet = new VfxCommandPacket(VfxCommandPacket.EVENT_ZERO_POINT,
                 flash ? phase : phase + "_suave", VfxCommandPacket.GLOBAL, radius * 2,
-                center, Long.toString(level.getGameTime()));
+                center).at(VfxNetwork.cueTick(level));
         active = packet;
         VfxNetwork.broadcast(packet);
         source.sendSuccess(() -> Component.literal("Punto Cero en fase " + phase
@@ -94,7 +94,7 @@ public final class ZeroPointEvent {
     static int stop(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
         active = null;
-        VfxNetwork.broadcast(new VfxCommandPacket(VfxCommandPacket.EVENT_ZERO_POINT,
+        VfxNetwork.broadcastCue(level, new VfxCommandPacket(VfxCommandPacket.EVENT_ZERO_POINT,
                 "quitar", VfxCommandPacket.GLOBAL, 0, Vec3.ZERO));
         source.sendSuccess(() -> Component.literal("Punto Cero desactivado en el servidor."), true);
         return 1;

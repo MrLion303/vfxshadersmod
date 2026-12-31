@@ -41,8 +41,7 @@ public final class ClientVfxCameraController {
     private static float lastCameraPitch;
     private static boolean hasCameraSample;
     private static List<VfxCameraFrame> simulatedFrames = List.of();
-    private static int simulatedElapsedTicks;
-    private static boolean simulatedStartPending;
+    private static long simulatedStartTick;
     private static boolean returningFromShoulder;
 
     private ClientVfxCameraController() {
@@ -106,7 +105,7 @@ public final class ClientVfxCameraController {
     }
 
     /** Reproduce una trayectoria grabada y deja la vista detenida en su última muestra. */
-    public static void playCinematic(List<VfxCameraFrame> frames, int fadeInTicks) {
+    public static void playCinematic(List<VfxCameraFrame> frames, int fadeInTicks, long startTick) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || frames == null || frames.size() < 2
@@ -120,8 +119,7 @@ public final class ClientVfxCameraController {
 
         returningFromShoulder = false;
         simulatedFrames = List.copyOf(frames);
-        simulatedElapsedTicks = 0;
-        simulatedStartPending = true;
+        simulatedStartTick = startTick + fadeInTicks;
         mode = Mode.FIXED;
         activateDetachedCamera(mc, player);
         beginTransition(current, yaw, pitch, fadeInTicks / 20.0F);
@@ -160,7 +158,10 @@ public final class ClientVfxCameraController {
         if (mode == Mode.NONE) return;
 
         if (transitionTicks > 0) {
-            transitionElapsed = Math.min(transitionTicks, transitionElapsed + 1);
+            transitionElapsed = simulatedFrames.isEmpty()
+                    ? Math.min(transitionTicks, transitionElapsed + 1)
+                    : (int) Math.max(0, Math.min(transitionTicks,
+                            mc.level.getGameTime() - (simulatedStartTick - transitionTicks)));
         }
 
         if (mode == Mode.SHOULDER || mode == Mode.FIXED) {
@@ -170,14 +171,6 @@ public final class ClientVfxCameraController {
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
             } else {
                 activateDetachedCamera(mc, player);
-            }
-        }
-
-        if (!simulatedFrames.isEmpty() && transitionTicks == 0) {
-            if (simulatedStartPending) {
-                simulatedStartPending = false;
-            } else {
-                simulatedElapsedTicks = Math.min(simulatedFrames.size() - 1, simulatedElapsedTicks + 1);
             }
         }
     }
@@ -231,7 +224,7 @@ public final class ClientVfxCameraController {
                         if (t >= 1.0F) clearTransition();
                     } else {
                         float timeline = Mth.clamp(
-                                simulatedElapsedTicks + (float) event.getPartialTick(),
+                                (float) (mc.level.getGameTime() - simulatedStartTick) + (float) event.getPartialTick(),
                                 0.0F,
                                 simulatedFrames.size() - 1.0F
                         );
@@ -404,8 +397,7 @@ public final class ClientVfxCameraController {
 
     private static void clearSimulated() {
         simulatedFrames = List.of();
-        simulatedElapsedTicks = 0;
-        simulatedStartPending = false;
+        simulatedStartTick = 0;
     }
 
     private static void rememberCamera(Vec3 position, float yaw, float pitch) {

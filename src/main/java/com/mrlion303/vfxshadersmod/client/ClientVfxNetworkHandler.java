@@ -15,8 +15,34 @@ import com.mrlion303.vfxshadersmod.util.VfxColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
+
 /** Aplica en el hilo del cliente las órdenes enviadas por comandos de servidor. */
 public final class ClientVfxNetworkHandler {
+    private record Pending(long tick, Runnable action) {}
+    private static final ArrayDeque<Pending> QUEUE = new ArrayDeque<>();
+
+    // Solo se invoca desde el hilo del cliente. Mantener el orden de los bloques encadenados.
+    public static void schedule(long tick, Runnable action) {
+        var level = Minecraft.getInstance().level;
+        if (tick < 0) {
+            action.run();
+            return;
+        }
+        QUEUE.addLast(new Pending(tick, action));
+        if (level != null) runDue(level.getGameTime());
+    }
+
+    static void runDue(long now) {
+        while (!QUEUE.isEmpty() && QUEUE.peekFirst().tick() <= now) {
+            QUEUE.removeFirst().action().run();
+        }
+    }
+
+    static void clear() {
+        QUEUE.clear();
+    }
+
     private ClientVfxNetworkHandler() {
     }
 
@@ -48,7 +74,7 @@ public final class ClientVfxNetworkHandler {
                     (int) Math.round(packet.x()), packet.effect(),
                     "enable".equalsIgnoreCase(packet.option()));
             case VfxCommandPacket.ENABLE -> ClientVfxManager.enable(
-                    effectId(packet.effect()), packet.position(), packet.diameter());
+                    effectId(packet.effect()), packet.position());
             case VfxCommandPacket.DISABLE -> ClientVfxManager.disable(effectId(packet.effect()));
             case VfxCommandPacket.TOGGLE -> ClientVfxManager.toggle(
                     effectId(packet.effect()), packet.position());

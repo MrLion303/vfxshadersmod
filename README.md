@@ -7,8 +7,8 @@ Motor de efectos en tiempo real para Minecraft Java Edition, orientado a Forge 1
 Consulta la [guía de concierto](docs/CONCIERTO.md) para instalar esta versión, combinar los efectos y probarlos con varios jugadores.
 
 - `/vfx enable music_horizon_bars 64` y `/vfx enable music_sync_bars 64` dibujan el ecualizador a la misma altura Y. El segundo usa el sonido del juego del cliente de referencia.
-- Las dos barras, `oscilloscope`, `milkdrop` y `starfield` quedan fijas en el mundo. Con `/vfx enable milkdrop` la base está en el límite inferior de la dimensión. Con `/vfx enable milkdrop -59` eliges la altura y con `/vfx enable milkdrop 8 -59 8` fijas el centro completo. Consulta el ancla con `/vfx status milkdrop`.
-- Usa el mismo JAR en el servidor y en todos los clientes. Esta versión utiliza el protocolo 6.
+- Los cinco fondos de concierto rodean el horizonte de cada jugador. Solo se fija la altura. Usa `vfx enable music_horizon_bars -59` en un bloque de comandos para todos los conectados. Si vuelas, la base sigue en Y −59. Consulta la altura con `/vfx status music_horizon_bars`.
+- Usa el mismo JAR en el servidor y en todos los clientes. Esta versión utiliza el protocolo 7.
 - `/vfx enable galactic_sky` activa el cielo estrellado. `/vfx enable starspeed` añade las estelas al fondo actual.
 - `/vfxevento punto_cero pulso 1` lanza un pulso desde el núcleo. `/vfxonce puntocero_pulso ~ ~5 ~ 2` lanza otro sin núcleo.
 - `/vfxonce puntocero_explosion ~ ~15 ~-100` cambia temporalmente el cielo. Incluye destellos y un oscurecimiento.
@@ -44,32 +44,45 @@ Consulta la [guía de concierto](docs/CONCIERTO.md) para instalar esta versión,
 - `/vfxonce punto_cero <x> <y> <z>`: descarga cósmica gigantesca con ondas expansivas en tres planos, un halo circular celeste translúcido y filamentos eléctricos radiales que se desvanecen gradualmente. Es puramente visual.
 - `/vfxonce mini_punto_cero <x> <y> <z>`: versión compacta de Punto Cero; su escala actual es 10 veces mayor que la versión mini anterior, conservando ondas, esfera y rayos proporcionados. Es puramente visual.
 - `/vfxevento anomalia <x> <y> <z>`: levanta una anomalía energética de 8 bloques, construida con capas Photon cian y azules y acentos rosas y morados. Permanece activa hasta desactivarla.
-- `/vfxevento-disable anomalia`: desvanece todas las anomalías de la dimensión.
+- `/vfxevento-disable anomalia`: desvanece todas las anomalías activas.
 - `/vfxevento punto_cero <x> <y> <z> [radio] [destello]` lanza la sobrecarga con tres pulsos y una cúpula final. Usa `50 false` para omitir el destello blanco.
 - `/vfxevento-disable punto_cero` retira el núcleo y la cúpula. Consulta [las fases y los comandos de Punto Cero](docs/COMANDOS.md#sobrecarga-del-punto-cero).
 - `/vfxevento humo <x> <y> <z>`: lanza con Photon un frente circular de humo denso de hasta 15 bloques de altura y 200 bloques de radio. La ola se expande horizontalmente desde la altura indicada.
 - `/vfxonce confeti_celeste <x> <y> <z>`: dispara una copia del cañón de confeti original, con partículas en distintos tonos celestes y la misma gravedad y rebote.
 
-Las activaciones de /vfx, /vfxonce y el Punto Cero de evento se transmiten globalmente. La anomalía y el humo conservan su alcance por dimensión. /vfxlocal queda disponible para pruebas individuales. Instala el mod tanto en el servidor como en los clientes. Los comandos de servidor requieren permiso de operador de nivel 2. Los comandos de movimiento modifican únicamente a los jugadores seleccionados y se limpian al desconectarse.
+Los efectos de `/vfx`, `/vfxonce` y `/vfxevento` se envían a todos los jugadores conectados. Los comandos de servidor requieren permiso de nivel 2. El movimiento, las auras y el teletransporte se aplican a los objetivos seleccionados. Usa `@a` para incluir a todos.
 
-Ejemplos de bloque de comandos:
+### Bloques de comandos
+
+En un servidor dedicado activa `enable-command-block=true`. Escribe una orden por bloque, sin la barra inicial. Usa un bloque de impulso para iniciar el efecto y otro para apagarlo cuando quieras. Cada orden global se ejecuta una sola vez. Envolverla en `execute as @a run` repetiría el efecto por cada jugador.
 
 ```text
-/vfx enable blackhole 80 120 170 -300
-/vfx enable cloud_vortex
-/vfx enable starsspeed celeste
-/vfx enable ground_aurora 120 70 -300 naranja
-/vfx enable falling_stars
-/vfx enable sky_portal
-/vfxonce scan 120 70 -300 azul
-/vfxmove moonjump enable @a
-/vfxmove waterwalk enable @a
-/vfx disable blackhole
-/vfx enable blackhole_sky
-/vfx disable blackhole_sky
-/vfx enable rainbow_sky
-/vfx disable rainbow_sky
-/vfxmove empujon @a
+vfx enable music_horizon_bars -59
+vfx disable music_horizon_bars
+```
+
+La altura es opcional. Si la omites se usa la Y mínima de la dimensión del bloque. `music_sync_bars`, `oscilloscope`, `milkdrop` y `starfield` admiten la misma sintaxis. Las coordenadas X y Z del bloque y del jugador son irrelevantes para estos fondos. El servidor comunica el mismo tick de inicio a los clientes.
+
+Desde un bloque o la consola, `vfxlocal` funciona como alias de `vfx`. En el chat del jugador, `/vfxlocal` sigue reservado a pruebas individuales. La [guía de concierto](docs/CONCIERTO.md) incluye ejemplos de cámaras y selectores.
+
+Otros ejemplos para bloques de comandos
+
+```text
+vfx enable blackhole 80 120 170 -300
+vfx enable cloud_vortex
+vfx enable starsspeed celeste
+vfx enable ground_aurora 120 70 -300 naranja
+vfx enable falling_stars
+vfx enable sky_portal
+vfxonce scan 120 70 -300 azul
+vfxmove moonjump enable @a
+vfxmove waterwalk enable @a
+vfx disable blackhole
+vfx enable blackhole_sky
+vfx disable blackhole_sky
+vfx enable rainbow_sky
+vfx disable rainbow_sky
+vfxmove empujon @a
 ```
 
 
@@ -84,11 +97,11 @@ Usa `/vfx list` para consultar los efectos registrados. Los efectos globales se 
 | Identificador | Comando de activación | Qué hace |
 |---|---|---|
 | `demo_orbit` | `/vfx enable demo_orbit` | Anillos orbitales de demostración alrededor del jugador local. |
-| `music_horizon_bars` | `/vfx enable music_horizon_bars [Y]` o `/vfx enable music_horizon_bars <X Y Z>` | Barras de neón a la altura indicada y un ecualizador circular en el cenit. |
-| `music_sync_bars` | `/vfx enable music_sync_bars [Y]` o `/vfx enable music_sync_bars <X Y Z>` | Las mismas barras se mueven para todos al ritmo del sonido de Minecraft de un cliente de referencia. |
-| `oscilloscope` | `/vfx enable oscilloscope [Y]` o `/vfx enable oscilloscope <X Y Z>` | Cuatro ondas en el horizonte y una curva de puntos en el cenit. |
-| `milkdrop` | `/vfx enable milkdrop [Y]` o `/vfx enable milkdrop <X Y Z>` | Espiral de bandas de color que forma un túnel al mirar arriba. |
-| `starfield` | `/vfx enable starfield [Y]` o `/vfx enable starfield <X Y Z>` | Estrellas que se desplazan desde el cenit hacia el horizonte. |
+| `music_horizon_bars` | `/vfx enable music_horizon_bars [Y]` | Barras de neón a la altura indicada y un ecualizador circular en el cenit. |
+| `music_sync_bars` | `/vfx enable music_sync_bars [Y]` | Las mismas barras se mueven para todos al ritmo del sonido de Minecraft de un cliente de referencia. |
+| `oscilloscope` | `/vfx enable oscilloscope [Y]` | Cuatro ondas en el horizonte y una curva de puntos en el cenit. |
+| `milkdrop` | `/vfx enable milkdrop [Y]` | Espiral de bandas de color que forma un túnel al mirar arriba. |
+| `starfield` | `/vfx enable starfield [Y]` | Estrellas que se desplazan desde el cenit hacia el horizonte. |
 | `galactic_sky` | `/vfx enable galactic_sky` | Cielo de estrellas y polvo galáctico que admite otras capas de concierto. |
 | `rainbow_aurora` | `/vfx enable rainbow_aurora` | Aurora arcoíris clásica con cortinas geométricas ondulantes. |
 | `rainbow_aurora_photon` | `/vfx enable rainbow_aurora_photon` | Variante independiente de aurora con bandas orbitales, bloom y estelas Photon. |
@@ -125,7 +138,7 @@ Los colores de los comandos que los aceptan incluyen `azul`, `celeste`, `cian`, 
 
 ### 3. Efectos de evento: `/vfxevento`
 
-El Punto Cero se sincroniza entre todas las dimensiones. La anomalía y el humo conservan su alcance por dimensión.
+El Punto Cero, la anomalía y el humo se envían a todos los clientes conectados. La visibilidad de cada efecto depende de la posición del observador.
 
 | Efecto | Comando | Qué hace | Cómo termina |
 |---|---|---|---|
@@ -171,7 +184,7 @@ Para teletransportar con una constelación de salida, un rayo y un destello de l
 | Cámara fija con orientación por dirección | `/vfxcamara fija <x> <y> <z> <tiempo|false> <dirección> [objetivos]` |
 | Restaurar cámara del jugador | `/vfxcamara fijadesactivar <tiempo|false> [objetivos]` |
 | Crear cinemática | `/vfxcamara fija-simulado create <nombre>` |
-| Grabar cinemática | `/vfxcamara fija-simulado grabar <cinematica> <segundos>` |
+| Grabar cinemática | `/vfxcamara fija-simulado grabar <cinematica> <segundos> [jugador]` |
 | Reproducir para todos | `/vfxcamara fija-simulado play <cinematica> [fade_in]` |
 | Reproducir para objetivos | `/vfxcamara fija-simulado play <objetivos> <cinematica> [fade_in]` |
 
@@ -218,17 +231,17 @@ La cámara admite dos formatos de orientación. El formato numérico sigue el or
 
 ### Cámara fija simulada: grabar y reproducir
 
-Una cinemática guarda el recorrido de la cámara del jugador que ejecuta la grabación. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido y reutiliza el mismo modo de cámara remota de `/vfxcamara fija`. El jugador conserva los controles normales: puede caminar, correr, saltar y girar mientras la cámara sigue la trayectoria grabada. Su avatar y sus animaciones de movimiento se renderizan desde esa perspectiva si quedan dentro del encuadre.
+Una cinemática guarda el recorrido de la cámara de un jugador. Se captura su posición a la altura de los ojos y hacia dónde mira, una vez por tick (20 muestras por segundo). La reproducción interpola las muestras para mantener un movimiento fluido y reutiliza el mismo modo de cámara remota de `/vfxcamara fija`. El jugador conserva los controles normales: puede caminar, correr, saltar y girar mientras la cámara sigue la trayectoria grabada. Su avatar y sus animaciones de movimiento se renderizan desde esa perspectiva si quedan dentro del encuadre.
 
 ```text
 /vfxcamara fija-simulado create <nombre>
-/vfxcamara fija-simulado grabar <cinematica> <segundos>
+/vfxcamara fija-simulado grabar <cinematica> <segundos> [jugador]
 /vfxcamara fija-simulado play <cinematica>
 /vfxcamara fija-simulado play @a <cinematica>
 ```
 
 1. Crea un nombre para la cinemática. Los nombres admiten letras, números, punto, guion y guion bajo, con un máximo de 32 caracteres.
-2. Ejecuta `grabar` como el jugador cuyo recorrido se va a capturar. La duración admite de `0.05` a `300` segundos. Durante ese tiempo, mueve al jugador y gira la vista como quieras que se comporte la cámara.
+2. Ejecuta `grabar` con un jugador, por ejemplo `@p`, para capturar su recorrido. Si lo omites se graba al ejecutor o, desde un bloque, al jugador más cercano de su dimensión. La duración admite de `0.05` a `300` segundos. Durante ese tiempo, mueve al jugador y gira la vista como quieras que se comporte la cámara.
 3. Al terminar, el mod confirma que la grabación se guardó. Las cinemáticas se almacenan en los datos del mundo y permanecen disponibles después de reiniciar el servidor.
 4. Ejecuta `play` para reproducirla. Sin selector, se envía a todos los jugadores conectados; también admite selectores como `@a`, `@p` o `@e[type=player]`. Puedes añadir `fade_in` en segundos después del nombre (de `0` a `30`) para que la cámara salga desde la vista actual del jugador y llegue al primer fotograma antes de iniciar el recorrido.
 
@@ -257,7 +270,7 @@ Devuelve la cámara a la posición de los ojos del jugador y recupera su orienta
 /vfxcamara fijadesactivar false
 ```
 
-Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. También pueden ejecutarse desde bloques de comandos, salvo `grabar`, que debe ejecutarlo el jugador cuya posición y mirada se van a capturar. Las cámaras no cambian la posición real del jugador ni bloquean sus acciones por sí mismas. `/vfxcamara congelarjugador` puede bloquear o restaurar el movimiento de forma independiente, sin detener las cámaras. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
+Los comandos requieren permiso de operador de nivel 2 y el mod debe estar instalado en el servidor y en los clientes. Todos se pueden ejecutar desde bloques de comandos. Para grabar desde un bloque puedes indicar a quién seguir con `vfxcamara fija-simulado grabar recorrido 10 @p`. Las cámaras no cambian la posición real del jugador ni bloquean sus acciones por sí mismas. `/vfxcamara congelarjugador` puede bloquear o restaurar el movimiento de forma independiente, sin detener las cámaras. `/vfx disable all` no cancela los modos de cámara; usa `/vfxcamara fijadesactivar` para restaurar la vista.
 
 ## Efectos incluidos
 

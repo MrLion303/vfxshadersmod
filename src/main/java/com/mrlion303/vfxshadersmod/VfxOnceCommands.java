@@ -103,7 +103,7 @@ public final class VfxOnceCommands {
     private static int photonBurst(CommandContext<CommandSourceStack> context, String effect) {
         Vec3 position = Vec3Argument.getVec3(context, "posicion");
         ServerLevel level = context.getSource().getLevel();
-        VfxNetwork.broadcast(new VfxCommandPacket(
+        VfxNetwork.broadcastCue(level, new VfxCommandPacket(
                 VfxCommandPacket.PHOTON_ONCE, effect, VfxCommandPacket.GLOBAL, 0.0F, position));
         String label = switch (effect) {
             case "confeti" -> "Confeti";
@@ -136,7 +136,7 @@ public final class VfxOnceCommands {
 
         Vec3 position = Vec3Argument.getVec3(context, "position");
         ServerLevel level = context.getSource().getLevel();
-        VfxNetwork.broadcast(new VfxCommandPacket(
+        VfxNetwork.broadcastCue(level, new VfxCommandPacket(
                 VfxCommandPacket.SCAN_ONCE,
                 effect,
                 VfxCommandPacket.GLOBAL,
@@ -181,7 +181,7 @@ public final class VfxOnceCommands {
         // La potencia indica la altura aproximada del salto en bloques.
         ACTIVE_TRAMPOLIN_WAVES.add(new ActiveTrampolineWave(level, origin, power, radius, speed));
         String clientOptions = Float.toString(radius) + ";" + Float.toString(speed);
-        VfxNetwork.broadcast(new VfxCommandPacket(
+        VfxNetwork.broadcastCue(level, new VfxCommandPacket(
                 VfxCommandPacket.TRAMPOLIN_ONCE,
                 "trampolin",
                 VfxCommandPacket.GLOBAL,
@@ -250,12 +250,14 @@ public final class VfxOnceCommands {
         private final double radius;
         private final double speed;
         private final Set<UUID> launchedPlayers = new HashSet<>();
+        private final long startTick;
         private long age;
 
         private ActiveTrampolineWave(
                 ServerLevel level, Vec3 origin, double power, double radius, double speed
         ) {
             this.level = level;
+            this.startTick = VfxNetwork.cueTick(level);
             this.origin = origin;
             this.power = power;
             this.radius = radius;
@@ -264,6 +266,7 @@ public final class VfxOnceCommands {
 
         /** Devuelve true cuando el frente ha rebasado el radio configurado. */
         private boolean tick() {
+            if (level.getGameTime() < startTick) return false;
             double previousFront = age * speed;
             age++;
             double currentFront = age * speed;

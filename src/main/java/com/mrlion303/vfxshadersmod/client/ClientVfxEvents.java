@@ -74,6 +74,7 @@ public final class ClientVfxEvents {
             ClientVfxCameraController.reset();
             ClientVfxManager.clear();
         } else {
+            ClientVfxNetworkHandler.runDue(minecraft.level.getGameTime());
             ClientVfxCameraController.tick(minecraft.player);
             ConcertAudio.tick(minecraft);
             ConcertLayers.tickLayers(minecraft);
@@ -110,6 +111,7 @@ public final class ClientVfxEvents {
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientVfxNetworkHandler.clear();
         ClientPlayerMovementLock.clear();
         ClientVfxEventEffects.clear();
         ClientPlayerVfxRenderer.clear();

@@ -65,12 +65,21 @@ public final class VfxCameraCinematics {
     }
 
     public static int record(CommandContext<CommandSourceStack> context) {
-        if (!(context.getSource().getEntity() instanceof ServerPlayer player)) {
-            context.getSource().sendFailure(Component.literal(
-                    "Este comando debe ejecutarlo el jugador cuya posición y mirada se van a grabar."));
+        CommandSourceStack source = context.getSource();
+        if (source.getEntity() instanceof ServerPlayer player) return record(context, player);
+        // Un bloque no tiene ojos propios. Usar al jugador más próximo en su dimensión.
+        Vec3 origin = source.getPosition();
+        ServerPlayer nearest = source.getLevel().players().stream()
+                .min(java.util.Comparator.comparingDouble(p -> p.position().distanceToSqr(origin)))
+                .orElse(null);
+        if (nearest == null) {
+            source.sendFailure(Component.literal("Indica un jugador para grabar la trayectoria."));
             return 0;
         }
+        return record(context, nearest);
+    }
 
+    public static int record(CommandContext<CommandSourceStack> context, ServerPlayer player) {
         String name = normalizeName(StringArgumentType.getString(context, "cinematica"));
         if (name == null) {
             context.getSource().sendFailure(Component.literal("Nombre de cinemática inválido."));
@@ -86,7 +95,7 @@ public final class VfxCameraCinematics {
         }
         if (RECORDINGS.containsKey(player.getUUID())) {
             context.getSource().sendFailure(Component.literal(
-                    "Ya tienes una grabación de cámara en curso. Espera a que termine."));
+                    "El jugador ya tiene una grabación de cámara en curso. Espera a que termine."));
             return 0;
         }
         if (RECORDINGS.values().stream().anyMatch(recording -> recording.name.equals(name))) {
@@ -142,6 +151,8 @@ public final class VfxCameraCinematics {
             return 0;
         }
 
+        var playback = new VfxCameraCinematicPacket(name, frames, fadeInTicks,
+                VfxNetwork.cueTick(context.getSource().getLevel()));
         int count = 0;
         for (Entity entity : targets) {
             if (!(entity instanceof ServerPlayer player)) {
@@ -150,7 +161,7 @@ public final class VfxCameraCinematics {
             VfxCameraCommands.clearToggleState(player);
             VfxNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> player),
-                    new VfxCameraCinematicPacket(name, frames, fadeInTicks)
+                    playback
             );
             count++;
         }

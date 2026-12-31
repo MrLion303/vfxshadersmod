@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /** Canal para sincronizar las órdenes de VFX y los recorridos de cámara. */
 public final class VfxNetwork {
-    private static final String PROTOCOL_VERSION = "6";
+    private static final String PROTOCOL_VERSION = "7";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(VfxShadersMod.MOD_ID, "main"),
@@ -52,6 +52,15 @@ public final class VfxNetwork {
         CHANNEL.registerMessage(3, SpectrumPacket.class, SpectrumPacket::encode,
                 SpectrumPacket::decode, SpectrumPacket::handle, Optional.empty());
         registered = true;
+    }
+
+    /** Margen común de dos ticks para que los clientes preparen la misma orden. */
+    public static long cueTick(ServerLevel level) {
+        return level.getGameTime() + 2L;
+    }
+
+    public static void broadcastCue(ServerLevel level, VfxCommandPacket packet) {
+        broadcast(packet.at(cueTick(level)));
     }
 
     public static void broadcast(Object packet) {

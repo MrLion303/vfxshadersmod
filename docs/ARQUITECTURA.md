@@ -34,7 +34,7 @@ Los `RenderType` propios se reservan para las capas que requieren una superficie
 
 ## Comandos y red
 
-Los comandos escritos en el cliente pueden controlar los efectos locales. `VfxServerCommands` registra también `/vfx` en el servidor para ejecución por bloques de comandos. `VfxNetwork` y `VfxCommandPacket` envían las órdenes de activación, desactivación y colocación a los clientes de la misma dimensión; `ClientVfxNetworkHandler` aplica la orden en el hilo del cliente.
+El servidor registra los comandos con permiso de nivel 2 y envía los efectos globales a los clientes conectados. `VfxNetwork` anuncia el tick de inicio y `ClientVfxNetworkHandler` ejecuta las órdenes en el hilo del cliente, en orden. Los fondos de concierto se proyectan sobre el horizonte usando la diferencia entre la altura de la cámara y la base Y de cada capa. El desplazamiento en X y Z no interviene en el cálculo. El protocolo 7 requiere la misma versión en ambos extremos.
 
 `/vfxmove empujon` es mecánico y se ejecuta en servidor. Conserva la componente horizontal solicitada y usa una componente vertical más alta para una trayectoria parabólica más pronunciada.
 

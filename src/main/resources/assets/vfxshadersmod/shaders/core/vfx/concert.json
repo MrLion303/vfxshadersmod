@@ -113,58 +113,43 @@
       ]
     },
     {
-      "name": "StageBars",
+      "name": "BaseBars",
       "type": "float",
-      "count": 4,
+      "count": 1,
       "values": [
-        0,
-        0,
-        0,
-        2
+        0
       ]
     },
     {
-      "name": "StageSync",
+      "name": "BaseSync",
       "type": "float",
-      "count": 4,
+      "count": 1,
       "values": [
-        0,
-        0,
-        0,
-        2
+        0
       ]
     },
     {
-      "name": "StageScope",
+      "name": "BaseScope",
       "type": "float",
-      "count": 4,
+      "count": 1,
       "values": [
-        0,
-        0,
-        0,
-        2
+        0
       ]
     },
     {
-      "name": "StageMilk",
+      "name": "BaseMilk",
       "type": "float",
-      "count": 4,
+      "count": 1,
       "values": [
-        0,
-        0,
-        0,
-        2
+        0
       ]
     },
     {
-      "name": "StageField",
+      "name": "BaseField",
       "type": "float",
-      "count": 4,
+      "count": 1,
       "values": [
-        0,
-        0,
-        0,
-        2
+        0
       ]
     }
   ]
